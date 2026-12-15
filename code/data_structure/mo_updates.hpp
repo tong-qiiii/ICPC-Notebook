@@ -12,13 +12,12 @@ struct Query
 
 struct Change
 {
-    int pos, pre, now;
+    int pos, pre, now; // 兼容旧调用，交换法只读 pos 和 now。
 };
 
 template <class Add, class Del>
-vector<ll> mo_updates(vector<int> a, const vector<Change> &chg,
-                      vector<Query> q, ll &now, Add add_value,
-                      Del del_value)
+vector<ll> mo_updates(vector<int> a, vector<Change> chg, vector<Query> q, ll &now,
+                      Add add_value, Del del_value)
 {
     int n = (int)a.size() - 1;
     int B = max(1, (int)cbrt(1LL * n * n));
@@ -55,44 +54,29 @@ vector<ll> mo_updates(vector<int> a, const vector<Change> &chg,
              return A.t < B_.t;
          });
 
-    vector<int> cur = a;
-    auto add = [&](int pos) { add_value(cur[pos]); };
-    auto del = [&](int pos) { del_value(cur[pos]); };
-
+    auto add = [&](int p)
+    {
+        add_value(a[p]);
+    };
+    auto del = [&](int p)
+    {
+        del_value(a[p]);
+    };
     int L = 1, R = 0, T = 0;
-
-    auto apply = [&](int t)
+    auto change = [&](int t)
     {
-        int pos = chg[t].pos;
-
-        if (L <= pos && pos <= R)
+        int p = chg[t].pos;
+        bool inside = L <= p && p <= R;
+        if (inside)
         {
-            del(pos);
-            cur[pos] = chg[t].now;
-            add(pos);
+            del(p);
         }
-        else
+        swap(a[p], chg[t].now);
+        if (inside)
         {
-            cur[pos] = chg[t].now;
+            add(p);
         }
     };
-
-    auto undo = [&](int t)
-    {
-        int pos = chg[t].pos;
-
-        if (L <= pos && pos <= R)
-        {
-            del(pos);
-            cur[pos] = chg[t].pre;
-            add(pos);
-        }
-        else
-        {
-            cur[pos] = chg[t].pre;
-        }
-    };
-
     vector<ll> ans(q.size());
 
     for (auto [l, r, t, id] : q)
@@ -116,11 +100,11 @@ vector<ll> mo_updates(vector<int> a, const vector<Change> &chg,
 
         while (T < t)
         {
-            apply(++T);
+            change(++T);
         }
         while (T > t)
         {
-            undo(T--);
+            change(T--);
         }
 
         ans[id] = now;

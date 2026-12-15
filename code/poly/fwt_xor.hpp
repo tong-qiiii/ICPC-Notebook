@@ -5,10 +5,16 @@ using namespace std;
 #define ll long long
 #endif
 
-#include "poly_core.hpp"
+#include "ntt.hpp"
 namespace poly998
 {
-inline vector<int> xor_convolution(vector<int> a, vector<int> b)
+enum class BitOp
+{
+    Xor,
+    Or,
+    And
+};
+inline vector<int> bit_convolution(vector<int> a, vector<int> b, BitOp op)
 {
     if (a.empty() || b.empty())
     {
@@ -33,53 +39,82 @@ inline vector<int> xor_convolution(vector<int> a, vector<int> b)
         x = norm(x);
     }
 
-    auto fwt = [&](vector<int> &v)
+    auto fwt = [&](vector<int> &v, bool inv)
     {
-        for (int len = 1; len < n; len <<= 1)
+        for (int len = 1; len < n; len *= 2)
         {
-            for (int i = 0; i < n; i += len << 1)
+            for (int i = 0; i < n; i += len * 2)
             {
-                for (int j = 0; j < len; ++j)
+                for (int j = i; j < i + len; ++j)
                 {
-                    int x = v[i + j];
-                    int y = v[i + j + len];
-
-                    int p = x + y;
-                    if (p >= MOD)
+                    int &u = v[j], &w = v[j + len];
+                    if (op == BitOp::Xor)
                     {
-                        p -= MOD;
+                        int d = u - w;
+                        u += w;
+                        w = d;
                     }
-
-                    int q = x - y;
-                    if (q < 0)
+                    else if (op == BitOp::Or)
                     {
-                        q += MOD;
+                        if (inv)
+                        {
+                            w -= u;
+                        }
+                        else
+                        {
+                            w += u;
+                        }
                     }
-
-                    v[i + j] = p;
-                    v[i + j + len] = q;
+                    else
+                    {
+                        if (inv)
+                        {
+                            u -= w;
+                        }
+                        else
+                        {
+                            u += w;
+                        }
+                    }
+                    if (u >= MOD)
+                    {
+                        u -= MOD;
+                    }
+                    if (w >= MOD)
+                    {
+                        w -= MOD;
+                    }
+                    if (u < 0)
+                    {
+                        u += MOD;
+                    }
+                    if (w < 0)
+                    {
+                        w += MOD;
+                    }
                 }
             }
         }
     };
-
-    fwt(a);
-    fwt(b);
-
+    fwt(a, false);
+    fwt(b, false);
     for (int i = 0; i < n; ++i)
     {
-        a[i] = (int)(1LL * a[i] * b[i] % MOD);
+        a[i] = (ll)a[i] * b[i] % MOD;
     }
-
-    fwt(a);
-
-    int inv_n = invmod(n);
-
-    for (int &x : a)
+    fwt(a, true);
+    if (op == BitOp::Xor)
     {
-        x = (int)(1LL * x * inv_n % MOD);
+        int iv = invmod(n);
+        for (int &v : a)
+        {
+            v = (ll)v * iv % MOD;
+        }
     }
-
     return a;
+}
+inline vector<int> xor_convolution(vector<int> a, vector<int> b)
+{
+    return bit_convolution(move(a), move(b), BitOp::Xor);
 }
 } // namespace poly998

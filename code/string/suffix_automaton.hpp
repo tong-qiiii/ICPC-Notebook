@@ -105,20 +105,12 @@ struct SAM
 
     void calc_occ()
     {
-        int mx = 0;
-
-        for (auto &x : st)
+        int mx = st[last].len;
+        vector<int> cnt(mx + 1), ord(st.size());
+        for (auto &u : st)
         {
-            x.occ = x.cnt;
-            mx = max(mx, x.len);
-        }
-
-        vector<int> cnt(mx + 1);
-        vector<int> ord(st.size());
-
-        for (auto &x : st)
-        {
-            ++cnt[x.len];
+            u.occ = u.cnt;
+            ++cnt[u.len];
         }
 
         for (int i = 1; i <= mx; ++i)
@@ -150,45 +142,34 @@ struct SAM
         return ans;
     }
 
-    bool contains(const string &t) const
+    int walk(const string &t) const
     {
         int u = 0;
-
         for (char ch : t)
         {
-            int c = ch - 'a';
-
-            if (st[u].nxt[c] == -1)
+            u = st[u].nxt[ch - 'a'];
+            if (u == -1)
             {
-                return false;
+                break;
             }
-
-            u = st[u].nxt[c];
         }
-
-        return true;
+        return u;
     }
-
+    bool contains(const string &t) const
+    {
+        return walk(t) != -1;
+    }
     long long count(const string &t) const
     {
         if (t.empty())
         {
             return (long long)st[last].len + 1;
         }
-        int u = 0;
-
-        for (char ch : t)
+        int u = walk(t);
+        if (u == -1)
         {
-            int c = ch - 'a';
-
-            if (st[u].nxt[c] == -1)
-            {
-                return 0;
-            }
-
-            u = st[u].nxt[c];
+            return 0;
         }
-
         return st[u].occ;
     }
 

@@ -7,7 +7,6 @@ using namespace std;
 
 struct SegMerge
 {
-
     struct Node
     {
         int lc = 0;
@@ -44,7 +43,44 @@ struct SegMerge
         return merge_impl(x, y, 1, V);
     }
 
+    // 从 p 中取出闭区间，返回两个互不共享节点的根。
+    pair<int, int> split(int p, int L, int R)
+    {
+        return cut(p, 1, V, L, R);
+    }
+
   private:
+    pair<int, int> cut(int p, int l, int r, int L, int R)
+    {
+        if (!p || L > R || R < l || r < L)
+        {
+            return {p, 0};
+        }
+        if (L <= l && r <= R)
+        {
+            return {0, p};
+        }
+        int mid = l + (r - l) / 2;
+        auto [a, b] = cut(tr[p].lc, l, mid, L, R);
+        auto [c, d] = cut(tr[p].rc, mid + 1, r, L, R);
+        if (!b && !d)
+        {
+            return {p, 0};
+        }
+        if (!a && !c)
+        {
+            return {0, p};
+        }
+        int q = new_node();
+        tr[p].lc = a;
+        tr[p].rc = c;
+        tr[q].lc = b;
+        tr[q].rc = d;
+        pull(p);
+        pull(q);
+        return {p, q};
+    }
+
     int new_node()
     {
         tr.push_back(Node{});
@@ -56,26 +92,13 @@ struct SegMerge
         int l = tr[p].lc;
         int r = tr[p].rc;
 
-        if (!l)
+        int u = l;
+        if (!l || (r && tr[r].mx > tr[l].mx))
         {
-            tr[p].mx = tr[r].mx;
-            tr[p].pos = tr[r].pos;
+            u = r;
         }
-        else if (!r)
-        {
-            tr[p].mx = tr[l].mx;
-            tr[p].pos = tr[l].pos;
-        }
-        else if (tr[l].mx >= tr[r].mx)
-        {
-            tr[p].mx = tr[l].mx;
-            tr[p].pos = tr[l].pos;
-        }
-        else
-        {
-            tr[p].mx = tr[r].mx;
-            tr[p].pos = tr[r].pos;
-        }
+        tr[p].mx = tr[u].mx;
+        tr[p].pos = tr[u].pos;
     }
 
     int add_impl(int p, int l, int r, int pos, ll delta)
@@ -88,7 +111,11 @@ struct SegMerge
         if (l == r)
         {
             tr[p].mx += delta;
-            tr[p].pos = tr[p].mx ? l : 0;
+            tr[p].pos = 0;
+            if (tr[p].mx)
+            {
+                tr[p].pos = l;
+            }
             return p;
         }
 
@@ -117,7 +144,11 @@ struct SegMerge
         if (l == r)
         {
             tr[x].mx += tr[y].mx;
-            tr[x].pos = tr[x].mx ? l : 0;
+            tr[x].pos = 0;
+            if (tr[x].mx)
+            {
+                tr[x].pos = l;
+            }
             return x;
         }
 

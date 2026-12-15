@@ -46,20 +46,18 @@ struct VBCC
     {
         dfn[u] = low[u] = ++timer;
         stk.push_back(u);
-        int child = 0;
+        int parts = 0;
 
         for (auto [v, id] : g[u])
         {
             if (!dfn[v])
             {
-                ++child;
                 dfs(v, id);
                 low[u] = min(low[u], low[v]);
 
                 if (low[v] >= dfn[u])
                 {
-                    if (pe != -1)
-                        is_cut[u] = true;
+                    ++parts;
 
                     ++cnt;
                     bcc.push_back({u});
@@ -69,7 +67,10 @@ struct VBCC
                         int x = stk.back();
                         stk.pop_back();
                         bcc[cnt].push_back(x);
-                        if (x == v) break;
+                        if (x == v)
+                        {
+                            break;
+                        }
                     }
                 }
             }
@@ -79,22 +80,25 @@ struct VBCC
             }
         }
 
-        if (pe == -1 && child >= 2)
-            is_cut[u] = true;
+        // 根需要两个独立子块，非根还有父亲一侧。
+        is_cut[u] = parts > (pe == -1);
     }
 
     void work()
     {
         timer = cnt = 0;
         fill(dfn.begin(), dfn.end(), 0);
-        fill(low.begin(), low.end(), 0);
+
         fill(is_cut.begin(), is_cut.end(), false);
         stk.clear();
         bcc.assign(1, {});
 
         for (int i = 1; i <= n; ++i)
         {
-            if (dfn[i]) continue;
+            if (dfn[i])
+            {
+                continue;
+            }
 
             if (g[i].empty())
             {
@@ -108,7 +112,9 @@ struct VBCC
 
             // DFS 根不会被子块弹出
             if (!stk.empty() && stk.back() == i)
+            {
                 stk.pop_back();
+            }
         }
     }
 

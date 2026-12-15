@@ -62,6 +62,7 @@ struct KRT
         roots.clear();
         dsu.resize(N);
         iota(dsu.begin(), dsu.end(), 0);
+        fill(siz.begin() + 1, siz.begin() + n + 1, 1);
         for (auto [u, v, w] : edges)
         {
             int fu = find(u);
@@ -75,17 +76,34 @@ struct KRT
             g[p].push_back(fu);
             g[p].push_back(fv);
             dsu[fu] = dsu[fv] = p;
-            dsu[p] = p;
+            fa[0][fu] = fa[0][fv] = p;
+            siz[p] = siz[fu] + siz[fv];
         }
-        for (int u = 1; u <= tot; u++)
+
+        for (int u = 1; u <= tot; ++u)
         {
-            if (dsu[u] == u)
+            if (!fa[0][u])
             {
                 roots.push_back(u);
+                bel[u] = u;
                 dep[u] = 1;
-                dfs(u, u);
+                dfn[u] = timer + 1;
+                timer += siz[u];
             }
         }
+        // 合并点比两个儿子都大，逆序即可从根向下分配叶子区间。
+        for (int u = tot; u > n; --u)
+        {
+            int l = dfn[u];
+            for (int v : g[u])
+            {
+                dep[v] = dep[u] + 1;
+                bel[v] = bel[u];
+                dfn[v] = l;
+                l += siz[v];
+            }
+        }
+
         for (int k = 1; k < lg; k++)
         {
             for (int u = 1; u <= tot; u++)
@@ -150,29 +168,17 @@ struct KRT
         }
         return u;
     }
-private:
-    vector<int> dsu;
-    int find(int x)
-    {
-        return dsu[x] == x ? x : dsu[x] = find(dsu[x]);
-    }
 
-    void dfs(int u, int root)
+  private:
+    vector<int> dsu;
+
+    int find(int u)
     {
-        bel[u] = root;
-        dfn[u] = timer + 1;
-        if (u <= n)
+        while (u != dsu[u])
         {
-            siz[u] = 1;
-            timer++;
-            return;
+            dsu[u] = dsu[dsu[u]];
+            u = dsu[u];
         }
-        for (int v : g[u])
-        {
-            fa[0][v] = u;
-            dep[v] = dep[u] + 1;
-            dfs(v, root);
-            siz[u] += siz[v];
-        }
+        return u;
     }
 };

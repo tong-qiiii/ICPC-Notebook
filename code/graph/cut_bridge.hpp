@@ -44,21 +44,24 @@ struct CutBridge
     void dfs(int u, int pe)
     {
         dfn[u] = low[u] = ++timer;
-        int child = 0;
+        int parts = 0;
 
         for (auto [v, id] : g[u])
         {
             if (!dfn[v])
             {
-                ++child;
                 dfs(v, id);
                 low[u] = min(low[u], low[v]);
 
-                if (pe != -1 && low[v] >= dfn[u])
-                    is_cut[u] = true;
+                if (low[v] >= dfn[u])
+                {
+                    ++parts;
+                }
 
                 if (low[v] > dfn[u])
+                {
                     bridges.push_back({u, v});
+                }
             }
             else if (id != pe)
             {
@@ -66,20 +69,24 @@ struct CutBridge
             }
         }
 
-        if (pe == -1 && child >= 2)
-            is_cut[u] = true;
+        // 根需要两个独立子块，非根还有父亲一侧。
+        is_cut[u] = parts > (pe == -1);
     }
 
     void work()
     {
         timer = 0;
         fill(dfn.begin(), dfn.end(), 0);
-        fill(low.begin(), low.end(), 0);
+
         fill(is_cut.begin(), is_cut.end(), false);
         bridges.clear();
 
         for (int i = 1; i <= n; ++i)
+        {
             if (!dfn[i])
+            {
                 dfs(i, -1);
+            }
+        }
     }
 };

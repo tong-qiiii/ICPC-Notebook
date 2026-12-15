@@ -24,5 +24,24 @@ int main()
             }
         }
     }
+
+    vector<PointI> a{{1, 0}, {2, 0}, {2, 2}, {0, 2}, {0, 0}};
+    for (int i = 0; i < 5; ++i)
+    {
+        ConvexQuery cq(a);
+        for (int u = -1; u <= 3; ++u)
+        {
+            for (int v = -1; v <= 3; ++v)
+            {
+                PointI p{u, v};
+                auto ans = point_in_polygon(a, p);
+                assert(cq.query(p) == ans);
+                assert(point_in_convex_polygon(a, p) == ans);
+            }
+        }
+        rotate(a.begin(), a.begin() + 1, a.end());
+    }
+    assert(ConvexQuery({}).query({0, 0}) == PointInPolygon::OUT);
+    assert(ConvexQuery({{1, 0}, {2, 0}, {0, 0}}).query({2, 0}) == PointInPolygon::ON);
     cout << "PASS convex_contains_variant\n";
 }

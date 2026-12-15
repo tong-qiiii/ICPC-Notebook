@@ -11,8 +11,8 @@ struct Query
 };
 
 template <class Init, class Del, class Undo>
-vector<ll> mo_rollback_delete(int n, vector<Query> q, ll &now, Init init,
-                              Del del, Undo rollback)
+vector<ll> mo_rollback_delete(int n, vector<Query> q, ll &now, Init init, Del del,
+                              Undo rollback)
 {
     int m = (int)q.size();
     int B = max(1, n / max(1, (int)sqrt(m)));
@@ -20,15 +20,11 @@ vector<ll> mo_rollback_delete(int n, vector<Query> q, ll &now, Init init,
     sort(q.begin(), q.end(),
          [&](const Query &A, const Query &B_)
          {
-             int ba = (A.l - 1) / B;
-             int bb = (B_.l - 1) / B;
-
+             int ba = (A.l - 1) / B, bb = (B_.l - 1) / B;
              if (ba != bb)
              {
                  return ba < bb;
              }
-
-             // 同块 r 降序，右端点只向左删除
              return A.r > B_.r;
          });
 
@@ -51,16 +47,11 @@ vector<ll> mo_rollback_delete(int n, vector<Query> q, ll &now, Init init,
 
         if (b != last_block)
         {
-            if (last_block != -1)
+            while (R < n)
             {
-                // 恢复上一块右侧永久删除
-                while (R < n)
-                {
-                    rollback(++R);
-                }
-
-                now = block_now;
+                rollback(++R);
             }
+            now = block_now;
 
             last_block = b;
 
@@ -72,7 +63,6 @@ vector<ll> mo_rollback_delete(int n, vector<Query> q, ll &now, Init init,
             }
 
             block_now = now;
-            R = n;
         }
 
         // 同块 r 降序，右端点永久向左删除

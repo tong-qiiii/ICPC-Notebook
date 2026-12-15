@@ -64,6 +64,10 @@ struct PSTMex
 
     int mex(int p, int l, int r, int L) const
     {
+        if (!p)
+        {
+            return l;
+        }
         if (l == r)
         {
             return l;

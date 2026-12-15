@@ -39,7 +39,7 @@ struct DSUOnTree
         color[u] = c;
     }
 
-    const vector<int>& work(int root = 1)
+    const vector<int> &work(int root = 1)
     {
         if (!n)
         {
@@ -56,14 +56,19 @@ struct DSUOnTree
         fill(son.begin(), son.end(), 0);
         fill(ans.begin(), ans.end(), 0);
         diff = 0;
+        id.assign(1, 0);
+        dfn.resize(n + 1);
         dfs_size(root, 0);
         dfs(root, 0, false);
         return ans;
     }
-private:
-    vector<int> col, cnt;
+
+  private:
+    vector<int> col, cnt, id, dfn;
     void dfs_size(int u, int p)
     {
+        dfn[u] = id.size();
+        id.push_back(u);
         siz[u] = 1;
         for (int v : g[u])
         {
@@ -80,44 +85,20 @@ private:
         }
     }
 
-    void add_node(int u)
+    void calc(int u, int k)
     {
-        if (cnt[col[u]]++ == 0)
+        for (int i = dfn[u]; i < dfn[u] + siz[u]; ++i)
         {
-            ++diff;
+            change(id[i], k);
         }
     }
 
-    void del_node(int u)
+    void change(int u, int k)
     {
-        if (--cnt[col[u]] == 0)
-        {
-            --diff;
-        }
-    }
-
-    void add_subtree(int u, int p)
-    {
-        add_node(u);
-        for (int v : g[u])
-        {
-            if (v != p)
-            {
-                add_subtree(v, u);
-            }
-        }
-    }
-
-    void del_subtree(int u, int p)
-    {
-        del_node(u);
-        for (int v : g[u])
-        {
-            if (v != p)
-            {
-                del_subtree(v, u);
-            }
-        }
+        int &c = cnt[col[u]];
+        diff -= c > 0;
+        c += k;
+        diff += c > 0;
     }
 
     void dfs(int u, int p, bool keep)
@@ -140,13 +121,13 @@ private:
             {
                 continue;
             }
-            add_subtree(v, u);
+            calc(v, 1);
         }
-        add_node(u);
+        change(u, 1);
         ans[u] = diff;
         if (!keep)
         {
-            del_subtree(u, p);
+            calc(u, -1);
         }
     }
 };

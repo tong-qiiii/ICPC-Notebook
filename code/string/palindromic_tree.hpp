@@ -76,15 +76,9 @@ struct PAM
             int now = (int)tr.size();
             tr.emplace_back(tr[cur].len + 2);
 
-            if (tr[now].len == 1)
-            {
-                tr[now].fail = 0;
-            }
-            else
-            {
-                int f = get_fail(tr[cur].fail);
-                tr[now].fail = tr[f].nxt[c];
-            }
+            // 长度为 1 时，奇根到 c 的边还未写入，恰好返回偶根 0。
+            int f = get_fail(tr[cur].fail);
+            tr[now].fail = tr[f].nxt[c];
 
             tr[now].suf_cnt = tr[tr[now].fail].suf_cnt + 1;
             tr[cur].nxt[c] = now;

@@ -49,5 +49,10 @@ int main()
             }
         }
     }
+
+    t.init(-1000000000, 1000000000);
+    t.add_line(1, 4);
+    t.add_line(1, 3);
+    assert(t.tr.size() == 2 && t.query(10) == 14);
     cout << "PASS li_chao_integer\n";
 }

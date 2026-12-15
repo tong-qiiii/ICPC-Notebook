@@ -39,29 +39,17 @@ struct Dinic
         return n;
     }
 
-    int add(int u, int v, ll cap)
+    int add(int u, int v, ll cap, ll back = 0)
     {
-        int iu = g[u].size();
-        int iv = g[v].size();
-
-        if (u == v)
-            ++iv;
-
-        g[u].push_back({v, iv, cap});
-        g[v].push_back({u, iu, 0});
-        return iu;
+        int i = g[u].size(), j = g[v].size();
+        g[u].push_back({v, j + (u == v), cap});
+        g[v].push_back({u, i, back});
+        return i;
     }
 
     void add_undirected(int u, int v, ll cap)
     {
-        int iu = g[u].size();
-        int iv = g[v].size();
-
-        if (u == v)
-            ++iv;
-
-        g[u].push_back({v, iv, cap});
-        g[v].push_back({u, iu, cap});
+        add(u, v, cap, cap);
     }
 
     bool bfs(int s, int t)
@@ -77,7 +65,7 @@ struct Dinic
             int u = q.front();
             q.pop();
 
-            for (const auto& e : g[u])
+            for (const auto &e : g[u])
             {
                 if (e.cap > 0 && level[e.to] == -1)
                 {
@@ -93,13 +81,15 @@ struct Dinic
     ll dfs(int u, int t, ll flow)
     {
         if (u == t)
+        {
             return flow;
+        }
 
         ll used = 0;
 
-        for (int& i = cur[u]; i < (int)g[u].size(); ++i)
+        for (int &i = cur[u]; i < (int)g[u].size(); ++i)
         {
-            Edge& e = g[u][i];
+            Edge &e = g[u][i];
 
             if (e.cap > 0 && level[e.to] == level[u] + 1)
             {
@@ -113,7 +103,9 @@ struct Dinic
                 }
 
                 if (used == flow)
+                {
                     return used;
+                }
             }
         }
 
@@ -124,7 +116,9 @@ struct Dinic
     ll maxflow(int s, int t, ll lim = numeric_limits<ll>::max())
     {
         if (s == t)
+        {
             return 0;
+        }
 
         ll flow = 0;
 
@@ -132,15 +126,7 @@ struct Dinic
         {
             fill(cur.begin(), cur.end(), 0);
 
-            while (flow < lim)
-            {
-                ll pushed = dfs(s, t, lim - flow);
-
-                if (!pushed)
-                    break;
-
-                flow += pushed;
-            }
+            flow += dfs(s, t, lim - flow);
         }
 
         return flow;
@@ -166,7 +152,7 @@ struct Dinic
             int u = q.front();
             q.pop();
 
-            for (const auto& e : g[u])
+            for (const auto &e : g[u])
             {
                 if (e.cap > 0 && !vis[e.to])
                 {

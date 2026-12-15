@@ -17,7 +17,7 @@
 
 === 公共骨架：轻量 NTT <shared-poly-ntt>
 
-用途：模 998244353 卷积与原地 NTT；下标从 0 开始，时间 O(n log n)、空间 O(n)。`convolution` 接受有符号系数并返回未裁剪的 n+m−1 项，空输入返回空；直接调用 `ntt` 时系数先归一化到 `[0, MOD)`。非空变换长度必须为 2 的幂且不超过 2^23，中间卷积长度也受限。快速幂指数非负，求逆参数模 MOD 非零。现场记忆：原根 3，逆变换用逆根，最后乘长度的逆元。
+用途：模 998244353 卷积与原地 NTT；下标从 0 开始，时间 O(n log n)、空间 O(n)。`convolution` 接受有符号系数并返回未裁剪的 n+m−1 项，空输入返回空；直接调用 `ntt` 时系数先归一化到 `[0, MOD)`。非空变换长度必须为 2 的幂且不超过 2^23，中间卷积长度也受限。快速幂指数非负，求逆参数模 MOD 非零。现场记忆：原根 3，逆变换也用正根，保留下标 0 并翻转其余项，最后乘长度的逆元。
 
 #source_code(("poly/ntt.hpp",))
 
@@ -295,7 +295,7 @@ assert((consecutive_value_shift({1, 3}, 2, 3) == vector<int>{5, 7, 9}));
 #strong[#text("用途")]#text("：求下标通过 ")#raw("xor / or / and")#text(" 合并得到的卷积。")
 #strong[#text("复杂度")]#text("：时间 ")#raw("O(N log N)")#text("，空间 ")#raw("O(N)")#text("，")#raw("N")#text(" 为补齐后的 2 的幂。")
 #strong[#text("下标")]#text("：mask ")#raw("0-indexed")#text("。")
-#strong[#text("依赖")]#text("：多项式核心中的 ")#raw("MOD / norm / invmod")#text("。")
+#strong[#text("依赖")]#text("：轻量 NTT 中的 ")#raw("MOD / norm / invmod")#text("。")
 #strong[#text("注意")]#text("：返回长度为 ")#raw(">= max(|a|,|b|)")#text(" 的最小 2 的幂。")
 
 
@@ -330,7 +330,7 @@ assert(r.size() == 2);
 
 === 模板引用
 
-*代码依赖：* 先复制 #link(<shared-poly-ntt>)[轻量 NTT]、#link(<shared-poly-core>)[Poly 核心]；各依赖只复制一次，下方仅展示本节实现。
+*代码依赖：* 先复制 #link(<shared-poly-ntt>)[轻量 NTT]；各依赖只复制一次，下方仅展示本节实现。
 
 #source_code(("poly/fwt_xor.hpp",))
 
@@ -342,7 +342,7 @@ auto r = or_convolution({1, 2}, {3, 4});
 assert(r.size() == 2);
 ```
 
-*代码依赖：* 先复制 #link(<shared-poly-ntt>)[轻量 NTT]、#link(<shared-poly-core>)[Poly 核心]；各依赖只复制一次，下方仅展示本节实现。
+*代码依赖：* 先复制 #link(<shared-poly-ntt>)[轻量 NTT]、#link(<algo-poly-fwt-xor>)[本节首个 FWT 公共实现]；各依赖只复制一次，下方仅展示本节实现。
 
 #source_code(("poly/fwt_or.hpp",))
 ==== #text("fwt_and")
@@ -353,7 +353,7 @@ auto r = and_convolution({1, 2}, {3, 4});
 assert(r.size() == 2);
 ```
 
-*代码依赖：* 先复制 #link(<shared-poly-ntt>)[轻量 NTT]、#link(<shared-poly-core>)[Poly 核心]；各依赖只复制一次，下方仅展示本节实现。
+*代码依赖：* 先复制 #link(<shared-poly-ntt>)[轻量 NTT]、#link(<algo-poly-fwt-xor>)[本节首个 FWT 公共实现]；各依赖只复制一次，下方仅展示本节实现。
 
 #source_code(("poly/fwt_and.hpp",))
 

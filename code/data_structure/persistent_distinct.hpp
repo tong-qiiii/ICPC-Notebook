@@ -60,27 +60,19 @@ struct PSTColor
         return cur;
     }
 
-    int query(int p, int l, int r, int L, int R) const
+    // 当前版本中，统计前驱位置小于 L 的前缀元素个数。
+    int prefix(int p, int l, int r, int L) const
     {
-        if (L <= l && r <= R)
+        if (!p || r <= L)
         {
             return tr[p].sum;
         }
-
-        int mid = (l + r) >> 1;
-        int ans = 0;
-
+        int mid = (l + r) / 2;
         if (L <= mid)
         {
-            ans += query(tr[p].lc, l, mid, L, R);
+            return prefix(tr[p].lc, l, mid, L);
         }
-
-        if (R > mid)
-        {
-            ans += query(tr[p].rc, mid + 1, r, L, R);
-        }
-
-        return ans;
+        return tr[tr[p].lc].sum + prefix(tr[p].rc, mid + 1, r, L);
     }
 
     void build(const vector<int> &a)
@@ -100,20 +92,16 @@ struct PSTColor
         {
             int c = lower_bound(b.begin(), b.end(), a[i]) - b.begin() + 1;
 
-            root[i] = root[i - 1];
+            // pre[i]+1 在 [1,n] 中，每个前缀只复制一条路径。
+            root[i] = modify(root[i - 1], 1, n, last[c] + 1, 1);
 
-            if (last[c])
-            {
-                root[i] = modify(root[i], 1, n, last[c], -1);
-            }
-
-            root[i] = modify(root[i], 1, n, i, 1);
             last[c] = i;
         }
     }
 
     int query(int l, int r) const
     {
-        return query(root[r], 1, n, l, r);
+        // 位置 1..l-1 的前驱一定也小于 l。
+        return prefix(root[r], 1, n, l) - (l - 1);
     }
 };

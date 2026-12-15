@@ -444,6 +444,8 @@ assert(p.distinct() == 5 && p.longest_suffix() == 5 &&
 
 === 模板引用
 
+单字符节点先确定失配指针，再写入奇根的转移。此时未写入的边值恰好为偶根 0。
+
 #source_code(("string/palindromic_tree.hpp",))
 
 
@@ -518,6 +520,8 @@ assert(s.distinct() == 9 && s.count("aba") == 2 &&
 ```
 
 === 模板引用
+
+`walk(t)` 返回匹配终点或 -1，包含判断和计数共用这次遍历逻辑。
 
 #source_code(("string/suffix_automaton.hpp",))
 

@@ -58,6 +58,10 @@ struct PST
 
     int query(int u, int v, int l, int r, int L, int R) const
     {
+        if (u == v)
+        {
+            return 0;
+        }
         if (L <= l && r <= R)
         {
             return tr[v].cnt - tr[u].cnt;

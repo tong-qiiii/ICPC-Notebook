@@ -64,15 +64,16 @@ struct PSTTreeKth
         }
 
         int mid = (l + r) >> 1;
-        int cnt = tr[tr[a].lc].cnt + tr[tr[b].lc].cnt - tr[tr[c].lc].cnt -
-                  tr[tr[d].lc].cnt;
-
+        auto left = [&](int u)
+        {
+            return tr[tr[u].lc].cnt;
+        };
+        int cnt = (left(a) - left(c)) + (left(b) - left(d));
         if (k <= cnt)
         {
             return kth(tr[a].lc, tr[b].lc, tr[c].lc, tr[d].lc, l, mid, k);
         }
 
-        return kth(tr[a].rc, tr[b].rc, tr[c].rc, tr[d].rc, mid + 1, r,
-                   k - cnt);
+        return kth(tr[a].rc, tr[b].rc, tr[c].rc, tr[d].rc, mid + 1, r, k - cnt);
     }
 };

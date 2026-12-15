@@ -1,41 +1,28 @@
 #pragma once
+#include <cassert>
 #include <bits/stdc++.h>
 using namespace std;
-#ifndef ll
-#define ll long long
-#endif
 
+// 长度 2^k 的祖先链共用一对出入点，单点直接用原编号。
 struct JumpGraph
 {
     int n, LOG, tot;
-
-    vector<vector<int>> tree;
-    vector<int> dep;
-
-    vector<vector<int>> fa;
-    vector<vector<int>> out_id, in_id;
-
-    vector<vector<int>> g;
-    vector<int> indeg;
+    vector<vector<int>> tree, g, fa, id;
+    vector<int> dep, indeg;
 
     JumpGraph(int n = 0)
     {
         init(n);
     }
 
-    void init(int n_)
+    void init(int m)
     {
-        n = n_;
-        LOG = 0;
-        tot = n;
-
+        n = tot = m;
         tree.assign(n + 1, {});
-        dep.clear();
-        fa.clear();
-        out_id.clear();
-        in_id.clear();
-
         g.clear();
+        fa.clear();
+        id.clear();
+        dep.clear();
         indeg.clear();
     }
 
@@ -45,118 +32,108 @@ struct JumpGraph
         tree[v].push_back(u);
     }
 
-    void build(int root = 1)
-    {
-        LOG = 1;
-        while ((1LL << LOG) <= n)
-            ++LOG;
-
-        dep.assign(n + 1, 0);
-        fa.assign(LOG, vector<int>(n + 1, 0));
-
-        assert(1 <= root && root <= n);
-        auto dfs = [&](auto&& dfs, int u, int pre) -> void
-        {
-            for (int v : tree[u])
-            {
-                if (v == pre) continue;
-                fa[0][v] = u;
-                dep[v] = dep[u] + 1;
-                dfs(dfs, v, u);
-            }
-        };
-        dep[root] = 1;
-        dfs(dfs, root, 0);
-
-        for (int k = 1; k < LOG; ++k)
-            for (int u = 1; u <= n; ++u)
-                fa[k][u] = fa[k - 1][fa[k - 1][u]];
-
-        tot = n;
-        g.assign(n + 1, {});
-        indeg.assign(n + 1, 0);
-
-        out_id.assign(LOG, vector<int>(n + 1, 0));
-        in_id.assign(LOG, vector<int>(n + 1, 0));
-
-        for (int u = 1; u <= n; ++u)
-            out_id[0][u] = in_id[0][u] = u;
-
-        for (int k = 1; k < LOG; ++k)
-        {
-            for (int u = 1; u <= n; ++u)
-            {
-                if ((1LL << k) > dep[u])
-                    continue;
-
-                int mid = fa[k - 1][u];
-
-                out_id[k][u] = newnode();
-                in_id[k][u] = newnode();
-
-                // out: segment -> original points
-                add(out_id[k][u], out_id[k - 1][u]);
-                add(out_id[k][u], out_id[k - 1][mid]);
-
-                // in: original points -> segment
-                add(in_id[k - 1][u], in_id[k][u]);
-                add(in_id[k - 1][mid], in_id[k][u]);
-            }
-        }
-    }
-
     void p2p(int u, int v)
     {
-        add(u, v);
+        g[u].push_back(v);
+        ++indeg[v];
     }
 
-    void p2path(int s, int u, int v)
+    int in(int u) const
     {
-        int L = lca(u, v);
+        return u + (u > n);
+    }
 
-        add_p2anc(s, u, L);
-
-        if (v != L)
+    void build(int root = 1)
+    {
+        assert(1 <= root && root <= n);
+        dep.assign(n + 1, 0);
+        vector<int> q{0, root}, p(n + 1);
+        dep[root] = 1;
+        for (int i = 1; i <= n; ++i)
         {
-            int son = kth(v, dep[v] - dep[L] - 1);
-            add_p2anc(s, v, son);
+            int u = q[i];
+            for (int v : tree[u])
+            {
+                if (v != p[u])
+                {
+                    p[v] = u;
+                    dep[v] = dep[u] + 1;
+                    q.push_back(v);
+                }
+            }
         }
-    }
 
-    void path2p(int u, int v, int t)
-    {
-        int L = lca(u, v);
-
-        add_anc2p(u, L, t);
-
-        if (v != L)
+        // 按实际树高分层，只有能完整覆盖的块才分配节点。
+        LOG = 1;
+        while ((1LL << LOG) <= dep[q.back()])
         {
-            int son = kth(v, dep[v] - dep[L] - 1);
-            add_anc2p(v, son, t);
+            ++LOG;
+        }
+        fa.assign(LOG, vector<int>(n + 1));
+        id = fa;
+        fa[0].swap(p);
+        iota(id[0].begin(), id[0].end(), 0);
+        tot = n;
+        for (int k = 1; k < LOG; ++k)
+        {
+            for (int u = 1; u <= n; ++u)
+            {
+                int v = fa[k - 1][u];
+                fa[k][u] = fa[k - 1][v];
+                if (dep[u] >= (1 << k))
+                {
+                    id[k][u] = tot + 1;
+                    tot += 2;
+                }
+            }
+        }
+        g.assign(tot + 1, {});
+        indeg.assign(tot + 1, 0);
+        for (int k = 1; k < LOG; ++k)
+        {
+            for (int u = 1; u <= n; ++u)
+            {
+                int a = id[k][u];
+                if (a)
+                {
+                    for (int v : {u, fa[k - 1][u]})
+                    {
+                        int b = id[k - 1][v];
+                        p2p(a, b);
+                        p2p(in(b), in(a));
+                    }
+                }
+            }
         }
     }
 
     int kth(int u, int k) const
-
     {
-        for (int i = 0; i < LOG; ++i)
-            if ((k >> i) & 1)
+        if (k < 0 || k >= dep[u])
+        {
+            return 0;
+        }
+        for (int i = 0; k; ++i, k >>= 1)
+        {
+            if (k & 1)
+            {
                 u = fa[i][u];
-
+            }
+        }
         return u;
     }
 
     int lca(int u, int v) const
-
     {
         if (dep[u] < dep[v])
+        {
             swap(u, v);
-
+        }
         u = kth(u, dep[u] - dep[v]);
-
         if (u == v)
+        {
             return u;
-
+        }
         for (int k = LOG - 1; k >= 0; --k)
         {
             if (fa[k][u] != fa[k][v])
@@ -165,103 +142,97 @@ struct JumpGraph
                 v = fa[k][v];
             }
         }
-
         return fa[0][u];
     }
 
-    // u != v
     int next_on_path(int u, int v) const
     {
-        int L = lca(u, v);
-
-        if (L != u)
+        if (lca(u, v) != u)
+        {
             return fa[0][u];
-
+        }
         return kth(v, dep[v] - dep[u] - 1);
     }
 
-    vector<int> topo() const
-
+    void link(int s, int u, int v, bool rev)
     {
-        vector<int> deg = indeg;
+        int p = lca(u, v);
+        auto cover = [&](int u, int len)
+        {
+            if (!len)
+            {
+                return;
+            }
+            int k = 0;
+            while ((1LL << (k + 1)) <= len)
+            {
+                ++k;
+            }
+            auto add = [&](int a)
+            {
+                if (rev)
+                {
+                    p2p(in(a), s);
+                }
+                else
+                {
+                    p2p(s, a);
+                }
+            };
+            // 两端各取最长的二次幂块。重叠只会重复依赖。
+            add(id[k][u]);
+            if (len > (1 << k))
+            {
+                add(id[k][kth(u, len - (1 << k))]);
+            }
+        };
+        cover(u, dep[u] - dep[p] + 1);
+        cover(v, dep[v] - dep[p]);
+    }
+
+    void p2path(int s, int u, int v)
+    {
+        link(s, u, v, false);
+    }
+
+    void path2p(int u, int v, int t)
+    {
+        link(t, u, v, true);
+    }
+
+    vector<int> topo() const
+    {
+        vector<int> d = indeg, ans;
         queue<int> q;
-
-        for (int i = 1; i <= tot; ++i)
-            if (deg[i] == 0)
-                q.push(i);
-
-        vector<int> order;
-        order.reserve(n);
-
+        for (int u = 1; u <= tot; ++u)
+        {
+            if (!d[u])
+            {
+                q.push(u);
+            }
+        }
         int cnt = 0;
-
         while (!q.empty())
         {
             int u = q.front();
             q.pop();
-
             ++cnt;
-
             if (u <= n)
-                order.push_back(u);
-
+            {
+                ans.push_back(u);
+            }
             for (int v : g[u])
-                if (--deg[v] == 0)
+            {
+                if (!--d[v])
+                {
                     q.push(v);
+                }
+            }
         }
-
         if (cnt != tot)
+        {
             return {};
-
-        return order;
-    }
-
-private:
-    int newnode()
-    {
-        ++tot;
-        g.emplace_back();
-        indeg.push_back(0);
-        return tot;
-    }
-
-    void add(int u, int v)
-    {
-        g[u].push_back(v);
-        ++indeg[v];
-    }
-
-    // s -> ancestor chain [anc ... x]
-    void add_p2anc(int s, int x, int anc)
-    {
-        int len = dep[x] - dep[anc] + 1;
-        int cur = x;
-
-        for (int k = LOG - 1; k >= 0; --k)
-        {
-            if ((1LL << k) <= len)
-            {
-                add(s, out_id[k][cur]);
-                cur = fa[k][cur];
-                len -= 1 << k;
-            }
         }
-    }
-
-    // ancestor chain [anc ... x] -> t
-    void add_anc2p(int x, int anc, int t)
-    {
-        int len = dep[x] - dep[anc] + 1;
-        int cur = x;
-
-        for (int k = LOG - 1; k >= 0; --k)
-        {
-            if ((1LL << k) <= len)
-            {
-                add(in_id[k][cur], t);
-                cur = fa[k][cur];
-                len -= 1 << k;
-            }
-        }
+        return ans;
     }
 };

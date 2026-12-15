@@ -131,30 +131,43 @@ struct PST
     int modify(int pre, int l, int r, int L, int R, const Tag &tag)
     {
         int cur = clone(pre);
+        update(cur, l, r, L, R, tag);
+        return cur;
+    }
 
+    // cur 已属于新版本，若 push 已复制两个儿子，就直接递归。
+    void update(int cur, int l, int r, int L, int R, const Tag &tag)
+    {
         if (L <= l && r <= R)
         {
             apply(cur, l, r, tag);
-            return cur;
+            return;
         }
 
+        bool copied = !tr[cur].tag.empty();
         push(cur, l, r);
 
         int mid = (l + r) >> 1;
 
         if (L <= mid)
         {
-            tr[cur].lc = modify(tr[cur].lc, l, mid, L, R, tag);
+            if (!copied)
+            {
+                tr[cur].lc = clone(tr[cur].lc);
+            }
+            update(tr[cur].lc, l, mid, L, R, tag);
         }
 
         if (R > mid)
         {
-            tr[cur].rc = modify(tr[cur].rc, mid + 1, r, L, R, tag);
+            if (!copied)
+            {
+                tr[cur].rc = clone(tr[cur].rc);
+            }
+            update(tr[cur].rc, mid + 1, r, L, R, tag);
         }
 
         pull(cur);
-
-        return cur;
     }
 
     Info query(int p, int l, int r, int L, int R, Tag tag = {}) const

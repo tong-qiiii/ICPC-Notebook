@@ -16,23 +16,23 @@ vector<ll> mo(int n, vector<Query> q, ll &now, Add add, Del del)
     int m = (int)q.size();
     int B = max(1, n / max(1, (int)sqrt(m)));
 
+    vector<int> block(m);
+    for (const Query &v : q)
+    {
+        block[v.id] = (v.l - 1) / B;
+    }
     sort(q.begin(), q.end(),
          [&](const Query &A, const Query &B_)
          {
-             int ba = (A.l - 1) / B;
-             int bb = (B_.l - 1) / B;
-
+             int ba = block[A.id], bb = block[B_.id];
              if (ba != bb)
              {
                  return ba < bb;
              }
-
-             // 奇偶块优化
              if (ba & 1)
              {
                  return A.r > B_.r;
              }
-
              return A.r < B_.r;
          });
 

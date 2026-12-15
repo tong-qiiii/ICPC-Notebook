@@ -16,6 +16,7 @@ struct EBCC
     vector<vector<Edge>> g;
     vector<int> dfn, low, bel, siz;
     vector<char> is_bridge;
+    vector<int> stk;
 
     EBCC(int n = 0)
     {
@@ -44,6 +45,7 @@ struct EBCC
     void dfs_bridge(int u, int pe)
     {
         dfn[u] = low[u] = ++timer;
+        stk.push_back(u);
 
         for (auto [v, id] : g[u])
         {
@@ -53,24 +55,28 @@ struct EBCC
                 low[u] = min(low[u], low[v]);
 
                 if (low[v] > dfn[u])
+                {
                     is_bridge[id] = true;
+                }
             }
             else if (id != pe)
             {
                 low[u] = min(low[u], dfn[v]);
             }
         }
-    }
 
-    void dfs_comp(int u)
-    {
-        bel[u] = cnt;
-        ++siz[cnt];
-
-        for (auto [v, id] : g[u])
+        if (low[u] == dfn[u])
         {
-            if (!bel[v] && !is_bridge[id])
-                dfs_comp(v);
+            ++cnt;
+            siz.push_back(0);
+            int v;
+            do
+            {
+                v = stk.back();
+                stk.pop_back();
+                bel[v] = cnt;
+                ++siz[cnt];
+            } while (v != u);
         }
     }
 
@@ -78,26 +84,17 @@ struct EBCC
     {
         timer = cnt = 0;
         fill(dfn.begin(), dfn.end(), 0);
-        fill(low.begin(), low.end(), 0);
-        fill(bel.begin(), bel.end(), 0);
+        stk.clear();
+        siz.assign(1, 0);
         is_bridge.assign(edge_cnt, false);
 
         for (int i = 1; i <= n; ++i)
-            if (!dfn[i])
-                dfs_bridge(i, -1);
-
-        siz.assign(n + 1, 0);
-
-        for (int i = 1; i <= n; ++i)
         {
-            if (!bel[i])
+            if (!dfn[i])
             {
-                ++cnt;
-                dfs_comp(i);
+                dfs_bridge(i, -1);
             }
         }
-
-        siz.resize(cnt + 1);
     }
 
     vector<vector<int>> bridge_tree() const
@@ -110,7 +107,9 @@ struct EBCC
             for (auto [v, id] : g[u])
             {
                 if (bel[u] != bel[v])
+                {
                     tree[bel[u]].push_back(bel[v]);
+                }
             }
         }
 

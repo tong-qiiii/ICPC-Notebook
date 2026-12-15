@@ -5,195 +5,75 @@ using namespace std;
 #define ll long long
 #endif
 
-#include <bits/stdc++.h>
-using namespace std;
-
-using i128 = __int128_t;
-
-inline ll mulMod(ll a, ll b, ll mod)
+// 先约去不互质的因子，剩余方程为 k * a^x = b (mod m)。
+inline ll discrete_log(ll a, ll b, ll m, bool extended)
 {
-    return (i128)a * b % mod;
-}
-
-inline ll powMod(ll a, ll e, ll mod)
-{
-    ll res = 1 % mod;
-
-    while (e)
+    using i128 = __int128_t;
+    auto norm = [&](ll x)
     {
-        if (e & 1)
+        x %= m;
+        if (x < 0)
         {
-            res = mulMod(res, a, mod);
+            x += m;
         }
-        a = mulMod(a, a, mod);
-        e >>= 1;
-    }
-
-    return res;
-}
-
-inline ll exgcd(ll a, ll b, ll &x, ll &y)
-{
-    if (!b)
+        return x;
+    };
+    auto mul = [&](ll x, ll y) -> ll
     {
-        x = 1;
-        y = 0;
-        return a;
-    }
-
-    ll x1, y1;
-    ll g = exgcd(b, a % b, x1, y1);
-
-    x = y1;
-    y = (long long)((__int128)x1 - (__int128)(a / b) * y1);
-
-    return g;
-}
-
-inline ll invMod(ll a, ll mod)
-{
-    ll x, y;
-    ll g = exgcd(a, mod, x, y);
-
-    if (g != 1)
+        return (i128)x * y % m;
+    };
+    a = norm(a);
+    b = norm(b);
+    ll k = 1 % m, cnt = 0;
+    while (k != b)
     {
-        return -1;
-    }
-
-    x %= mod;
-    if (x < 0)
-    {
-        x += mod;
-    }
-
-    return x;
-}
-
-inline ll BSGS(ll a, ll b, ll mod)
-{
-    if (mod == 1)
-    {
-        return 0;
-    }
-
-    a %= mod;
-    if (a < 0)
-    {
-        a += mod;
-    }
-    b %= mod;
-    if (b < 0)
-    {
-        b += mod;
-    }
-
-    if (b == 1)
-    {
-        return 0;
-    }
-    if (gcd(a, mod) != 1)
-    {
-        return -1;
-    }
-
-    ll n = sqrtl((long double)mod);
-
-    while ((i128)n * n < mod)
-    {
-        ++n;
-    }
-    while (n > 0 && (i128)(n - 1) * (n - 1) >= mod)
-    {
-        --n;
-    }
-
-    unordered_map<ll, ll> mp;
-
-    ll cur = 1;
-
-    for (ll j = 0; j < n; ++j)
-    {
-        if (!mp.count(cur))
-        {
-            mp[cur] = j;
-        }
-        cur = mulMod(cur, a, mod);
-    }
-
-    ll inv = invMod(a, mod);
-    ll step = powMod(inv, n, mod);
-
-    cur = b;
-
-    for (ll i = 0; i <= n; ++i)
-    {
-        auto it = mp.find(cur);
-
-        if (it != mp.end())
-        {
-            return i * n + it->second;
-        }
-
-        cur = mulMod(cur, step, mod);
-    }
-
-    return -1;
-}
-
-inline ll exBSGS(ll a, ll b, ll mod)
-{
-    if (mod == 1)
-    {
-        return 0;
-    }
-
-    a %= mod;
-    if (a < 0)
-    {
-        a += mod;
-    }
-    b %= mod;
-    if (b < 0)
-    {
-        b += mod;
-    }
-
-    if (b == 1)
-    {
-        return 0;
-    }
-
-    ll cnt = 0;
-    ll k = 1 % mod;
-
-    while (true)
-    {
-        ll g = gcd(a, mod);
-
+        ll g = gcd(a, m);
         if (g == 1)
         {
             break;
         }
-        if (b % g)
+        if (!extended || b % g)
         {
             return -1;
         }
-
-        mod /= g;
+        m /= g;
         b /= g;
-
-        k = mulMod(k, a / g, mod);
+        k = mul(k, a / g);
         ++cnt;
-
-        if (k == b)
+    }
+    if (k == b)
+    {
+        return cnt;
+    }
+    ll n = sqrtl(m);
+    while ((i128)n * n < m)
+    {
+        ++n;
+    }
+    // x=i*n-j。同一个余数只留最大的 j，首个命中即最小解。
+    unordered_map<ll, ll> pos;
+    ll step = 1;
+    for (ll j = 0; j < n; ++j)
+    {
+        pos[mul(b, step)] = j;
+        step = mul(step, a);
+    }
+    for (ll i = 1; i <= n; ++i)
+    {
+        k = mul(k, step);
+        auto it = pos.find(k);
+        if (it != pos.end())
         {
-            return cnt;
+            return (ll)((i128)i * n - it->second + cnt);
         }
     }
-
-    ll inv = invMod(k, mod);
-    ll target = mulMod(b, inv, mod);
-    ll res = BSGS(a, target, mod);
-
-    return res == -1 ? -1 : res + cnt;
+    return -1;
+}
+inline ll BSGS(ll a, ll b, ll mod)
+{
+    return discrete_log(a, b, mod, false);
+}
+inline ll exBSGS(ll a, ll b, ll mod)
+{
+    return discrete_log(a, b, mod, true);
 }

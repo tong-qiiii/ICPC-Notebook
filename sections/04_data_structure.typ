@@ -346,7 +346,7 @@ assert(b.max_xor() == 6 && b.kth(0) == 0 && b.kth(3) == 6);
 
 #text("普通函数 / 函数模板：单次求解或回调骨架，不增加工程封装。")
 
-#text("莫队引擎只负责指针、时间或 Euler 序的移动。now 按引用传入，回调实际维护题目状态；每次调用前清空。Query.id 为 0..m-1 的排列。带修模板的 Change 从下标 1 开始，t 为已生效修改数，pre 由按时间顺序的临时数组计算；回调接收当前值，调用者需要时自行离散化。回滚的 undo 必须严格撤销最近操作，clear / init 同时清空回滚栈和 now。二次离线须传入真实 pre / suf，且 w(i,j) 在 i>=j 时视为 0。骨架的应用维护逻辑仍须针对题目验证。")
+#text("莫队引擎只负责指针、时间或 Euler 序的移动。now 按引用传入，回调实际维护题目状态；每次调用前清空。Query.id 为 0..m-1 的排列。带修模板的 Change 从下标 1 开始，t 为已生效修改数，pre 字段保留兼容，交换法只读取 pos 和 now；回调接收当前值，调用者需要时自行离散化。回滚的 undo 必须严格撤销最近操作，clear / init 同时清空回滚栈和 now。二次离线须传入真实 pre / suf，且 w(i,j) 在 i>=j 时视为 0。骨架的应用维护逻辑仍须针对题目验证。")
 
 === 最小调用示例
 
@@ -380,19 +380,19 @@ assert((ans == vector<ll>{3, 3}));
 
 #text("状态从 ")#raw("(L,R)")#text(" 变成 ")#raw("(L,R,T)")#text("。")
 
-#text("第 ")#raw("t")#text(" 次修改记录 ")#raw("pre -> now")#text("；同一位置连续修改时，")#raw("pre")#text(" 必须用读入时的临时数组维护。")
+修改记录使用 `{pos, 0, now}`。在副本中交换当前位置的值与记录值，连续修改同一位置也能按时间逆序还原。
 
 #text("修改点在 ")#raw("[L,R]")#text("：")
-#raw("del(pos) -> cur[pos]=新值 -> add(pos)")#text("。")
+#raw("del(pos) -> swap(a[pos], chg[t].now) -> add(pos)")#text("。")
 
-#text("撤销完全相反，只把新值换回 ")#raw("pre")#text("。")
+同一条修改再次交换即可撤销。
 
 
 === 组织方式与维护约定
 
 #text("普通函数 / 函数模板：单次求解或回调骨架，不增加工程封装。")
 
-#text("莫队引擎只负责指针、时间或 Euler 序的移动。now 按引用传入，回调实际维护题目状态；每次调用前清空。Query.id 为 0..m-1 的排列。带修模板的 Change 从下标 1 开始，t 为已生效修改数，pre 由按时间顺序的临时数组计算；回调接收当前值，调用者需要时自行离散化。回滚的 undo 必须严格撤销最近操作，clear / init 同时清空回滚栈和 now。二次离线须传入真实 pre / suf，且 w(i,j) 在 i>=j 时视为 0。骨架的应用维护逻辑仍须针对题目验证。")
+#text("莫队引擎只负责指针、时间或 Euler 序的移动。now 按引用传入，回调实际维护题目状态；每次调用前清空。Query.id 为 0..m-1 的排列。带修模板的 Change 从下标 1 开始，t 为已生效修改数，pre 字段保留兼容，交换法只读取 pos 和 now；回调接收当前值，调用者需要时自行离散化。回滚的 undo 必须严格撤销最近操作，clear / init 同时清空回滚栈和 now。二次离线须传入真实 pre / suf，且 w(i,j) 在 i>=j 时视为 0。骨架的应用维护逻辑仍须针对题目验证。")
 
 === 最小调用示例
 
@@ -447,7 +447,7 @@ assert((ans == vector<ll>{3, 7}));
 
 #text("普通函数 / 函数模板：单次求解或回调骨架，不增加工程封装。")
 
-#text("莫队引擎只负责指针、时间或 Euler 序的移动。now 按引用传入，回调实际维护题目状态；每次调用前清空。Query.id 为 0..m-1 的排列。带修模板的 Change 从下标 1 开始，t 为已生效修改数，pre 由按时间顺序的临时数组计算；回调接收当前值，调用者需要时自行离散化。回滚的 undo 必须严格撤销最近操作，clear / init 同时清空回滚栈和 now。二次离线须传入真实 pre / suf，且 w(i,j) 在 i>=j 时视为 0。骨架的应用维护逻辑仍须针对题目验证。")
+#text("莫队引擎只负责指针、时间或 Euler 序的移动。now 按引用传入，回调实际维护题目状态；每次调用前清空。Query.id 为 0..m-1 的排列。带修模板的 Change 从下标 1 开始，t 为已生效修改数，pre 字段保留兼容，交换法只读取 pos 和 now；回调接收当前值，调用者需要时自行离散化。回滚的 undo 必须严格撤销最近操作，clear / init 同时清空回滚栈和 now。二次离线须传入真实 pre / suf，且 w(i,j) 在 i>=j 时视为 0。骨架的应用维护逻辑仍须针对题目验证。")
 
 === 最小调用示例
 
@@ -504,7 +504,7 @@ assert(mo_max_span(vector<int>{0, 1, 2, 1}, vector<Query>{{1, 3, 0}},
 
 #text("普通函数 / 函数模板：单次求解或回调骨架，不增加工程封装。")
 
-#text("莫队引擎只负责指针、时间或 Euler 序的移动。now 按引用传入，回调实际维护题目状态；每次调用前清空。Query.id 为 0..m-1 的排列。带修模板的 Change 从下标 1 开始，t 为已生效修改数，pre 由按时间顺序的临时数组计算；回调接收当前值，调用者需要时自行离散化。回滚的 undo 必须严格撤销最近操作，clear / init 同时清空回滚栈和 now。二次离线须传入真实 pre / suf，且 w(i,j) 在 i>=j 时视为 0。骨架的应用维护逻辑仍须针对题目验证。")
+#text("莫队引擎只负责指针、时间或 Euler 序的移动。now 按引用传入，回调实际维护题目状态；每次调用前清空。Query.id 为 0..m-1 的排列。带修模板的 Change 从下标 1 开始，t 为已生效修改数，pre 字段保留兼容，交换法只读取 pos 和 now；回调接收当前值，调用者需要时自行离散化。回滚的 undo 必须严格撤销最近操作，clear / init 同时清空回滚栈和 now。二次离线须传入真实 pre / suf，且 w(i,j) 在 i>=j 时视为 0。骨架的应用维护逻辑仍须针对题目验证。")
 
 === 最小调用示例
 
@@ -527,7 +527,7 @@ assert(ans[0] == 6);
 
 
 #strong[#text("用途")]#text("：通过双 Euler 序把树上路径询问转成莫队区间询问。")
-#strong[#text("复杂度")]#text("：Euler / LCA 预处理 ")#raw("O(n log n)")#text("；莫队约 ")#raw("O((n+m)√n)")#text(" 次节点切换")
+#strong[#text("复杂度")]#text("：Euler / 长跳指针预处理 ")#raw("O(n)")#text("，每次 LCA 耗时 ")#raw("O(log n)")#text("；莫队约 ")#raw("O((n+m)√n)")#text(" 次节点切换")
 #strong[#text("下标")]#text("：树节点 ")#raw("1-indexed")
 #strong[#text("注意")]#text("：非祖先路径使用 ")#raw("[out[u],in[v]]")#text("，LCA 需要额外加入一次。")
 
@@ -536,7 +536,7 @@ assert(ans[0] == 6);
 
 #text("Euler 序每个节点出现两次；当前区间中出现奇数次的节点就是路径节点。")
 
-#text("先保证 ")#raw("in[u] <= in[v]")#text("。")
+#text("每点只存父亲和一个长跳指针，相邻两段跳距相等时合并。先保证 ")#raw("in[u] <= in[v]")#text("。")
 
 #text("若 ")#raw("lca(u,v)==u")#text("：")
 #raw("[in[u],in[v]]")#text("。")
@@ -553,7 +553,7 @@ assert(ans[0] == 6);
 
 #text("普通函数 / 函数模板：单次求解或回调骨架，不增加工程封装。")
 
-#text("莫队引擎只负责指针、时间或 Euler 序的移动。now 按引用传入，回调实际维护题目状态；每次调用前清空。Query.id 为 0..m-1 的排列。带修模板的 Change 从下标 1 开始，t 为已生效修改数，pre 由按时间顺序的临时数组计算；回调接收当前值，调用者需要时自行离散化。回滚的 undo 必须严格撤销最近操作，clear / init 同时清空回滚栈和 now。二次离线须传入真实 pre / suf，且 w(i,j) 在 i>=j 时视为 0。骨架的应用维护逻辑仍须针对题目验证。")
+#text("莫队引擎只负责指针、时间或 Euler 序的移动。now 按引用传入，回调实际维护题目状态；每次调用前清空。Query.id 为 0..m-1 的排列。带修模板的 Change 从下标 1 开始，t 为已生效修改数，pre 字段保留兼容，交换法只读取 pos 和 now；回调接收当前值，调用者需要时自行离散化。回滚的 undo 必须严格撤销最近操作，clear / init 同时清空回滚栈和 now。二次离线须传入真实 pre / suf，且 w(i,j) 在 i>=j 时视为 0。骨架的应用维护逻辑仍须针对题目验证。")
 
 === 最小调用示例
 
@@ -610,7 +610,7 @@ assert(ans[0] == 6);
 
 #text("普通函数 / 函数模板：单次求解或回调骨架，不增加工程封装。")
 
-#text("莫队引擎只负责指针、时间或 Euler 序的移动。now 按引用传入，回调实际维护题目状态；每次调用前清空。Query.id 为 0..m-1 的排列。带修模板的 Change 从下标 1 开始，t 为已生效修改数，pre 由按时间顺序的临时数组计算；回调接收当前值，调用者需要时自行离散化。回滚的 undo 必须严格撤销最近操作，clear / init 同时清空回滚栈和 now。二次离线须传入真实 pre / suf，且 w(i,j) 在 i>=j 时视为 0。骨架的应用维护逻辑仍须针对题目验证。")
+#text("莫队引擎只负责指针、时间或 Euler 序的移动。now 按引用传入，回调实际维护题目状态；每次调用前清空。Query.id 为 0..m-1 的排列。带修模板的 Change 从下标 1 开始，t 为已生效修改数，pre 字段保留兼容，交换法只读取 pos 和 now；回调接收当前值，调用者需要时自行离散化。回滚的 undo 必须严格撤销最近操作，clear / init 同时清空回滚栈和 now。二次离线须传入真实 pre / suf，且 w(i,j) 在 i>=j 时视为 0。骨架的应用维护逻辑仍须针对题目验证。")
 
 === 最小调用示例
 
@@ -1038,7 +1038,7 @@ table.header([#text("接口")],[#text("含义")]),
 
 === #text("现场记忆")
 
-#raw("每个节点保留“在 mid 更优”的直线。\n\n插入新线：\n先记录它在 l、mid 是否更优；\n若 mid 更优，交换新线和节点线。\n\nl 与 mid 的优劣关系不同 -> 新线去左边；\n否则 -> 去右边。\n\n区间加线 = 线段树区间分解 + 李超插线，所以最坏 O(log^2 X)。",block:true)
+#raw("每个节点保留“在 mid 更优”的直线。\n\n插入新线：\n先记录它在 l、mid 是否更优；\n若 mid 更优，交换新线和节点线。\n\n空节点直接存线。交换后剩余直线只往端点更优的一侧递归；两端都不优就停止。\n\n区间加线 = 线段树区间分解 + 李超插线，所以最坏 O(log^2 X)。",block:true)
 
 
 
@@ -1089,7 +1089,7 @@ table.header([#text("接口")],[#text("含义")]),
 
 === #text("现场记忆")
 
-#raw("结构与整数李超树完全相同，只是 k、b、答案改成浮点。\n\n节点仍保存 mid 处更优的线：\nmid 更优先 swap；\nl / mid 优劣不同走左，否则走右。\n\n这里 x 仍是整数离散坐标，不是连续实数域。\n不要用 EPS 改写“谁更优”的严格比较。",block:true)
+#raw("结构与整数李超树完全相同，只是 k、b、答案改成浮点。\n\n节点仍保存 mid 处更优的线：\nmid 更优先 swap；\n剩余直线只去端点更优的一侧，无优势则停止。\n\n这里 x 仍是整数离散坐标，不是连续实数域。\n不要用 EPS 改写“谁更优”的严格比较。",block:true)
 
 
 === 组织方式与维护约定
@@ -1211,7 +1211,7 @@ assert(t.remain() == 7);
 #source_code(("data_structure/dynamic_segment_tree.hpp",))
 
 
-== #text("线段树合并：点计数 + 区间最值") <algo-data-structure-segment-tree-merge>
+== #text("线段树合并与分裂：点计数 + 区间最值") <algo-data-structure-segment-tree-merge>
 
 #text("原稿来源：4.20 线段树合并：点计数 + 区间最值")
 
@@ -1231,6 +1231,7 @@ table.header([#text("接口 / 变量")],[#text("含义")]),
 [#raw("init(n,V)")],[#text("初始化 ")#raw("n")#text(" 个根，权值域 ")#raw("[1,V]")],
 [#raw("add(id,pos,delta)")],[#text("第 ")#raw("id")#text(" 棵树的 ")#raw("pos")#text(" 增加 ")#raw("delta")],
 [#raw("merge(x,y)")],[#text("合并两个根并返回新根")],
+[#raw("split(p,L,R)")],[#text("返回区间外、区间内两个根，原根失效")],
 [#raw("root[id]")],[#text("第 ")#raw("id")#text(" 棵线段树的根")],
 [#raw("tr[p].mx")],[#text("当前区间最大计数")],
 [#raw("tr[p].pos")],[#text("最大计数对应的最小权值")],
@@ -1260,9 +1261,13 @@ s.add(2, 3, 2);
 s.root[1] = s.merge(s.root[1], s.root[2]);
 s.root[2] = 0;
 assert(s.tr[s.root[1]].pos == 3);
+tie(s.root[1], s.root[2]) = s.split(s.root[1], 3, 5);
+assert(s.tr[s.root[2]].mx == 2);
 ```
 
 === 模板引用
+
+分裂只复制跨越边界的节点，时间和新增空间均为 `O(log V)`。整段直接移交，分裂后两个根可独立修改。
 
 #source_code(("data_structure/segment_tree_merge.hpp",))
 
@@ -1371,7 +1376,7 @@ table.header([#text("接口")],[#text("含义")]),
 
 === #text("现场记忆")
 
-#raw("InfoTag 主席树 = Lazy Segment Tree + 路径复制。\n\nmodify 先 clone 当前节点。\n\npush 时：\n两个儿子都先 clone，再 apply。\n\nquery 不 push，不产生新节点。\n\n非交换 Tag：\n当前节点 tag 先执行，祖先携带 tag 后执行。",block:true)
+#raw("InfoTag 主席树 = Lazy Segment Tree + 路径复制。\n\nmodify 先 clone 当前节点。\n\npush 时：\n两个儿子都先 clone，再 apply。递归时复用已复制的儿子。\n\nquery 不 push，不产生新节点。\n\n非交换 Tag：\n当前节点 tag 先执行，祖先携带 tag 后执行。",block:true)
 
 
 === 组织方式与维护约定
@@ -1467,10 +1472,7 @@ assert(p.kth(0, b, 1, 5, 2) == 4 && p.query(a, b, 1, 5, 1, 5) == 1);
 #strong[#text("下标")]#text("：数组位置和线段树位置均为 ")#raw("1-indexed")#text("。")
 
 #strong[#text("注意")]#text("：")
-#text("• 这是位置域主席树，不是值域计数主席树。")
-#text("• 对于版本 ")#raw("root[r]")#text("，每种颜色只在最后出现位置保留一个 ")#raw("1")#text("。")
-
-
+设 `pre[i]` 是前一次出现位置，首次出现记 0。在位置 `pre[i]+1` 加一，每个元素只复制一条路径。
 
 === #text("接口速查")
 
@@ -1485,8 +1487,7 @@ table.header([#text("接口")],[#text("含义")]),
 
 === #text("现场记忆")
 
-#raw("位置 i 是否为某个颜色当前最后出现位置。\n\n加入 a[i]：\n旧 last 位置 -1\n当前位置 +1\n\nroot[r] 中每种颜色只留下最后一次出现。\n\n查询 [l,r] 内的 1 的数量即可。",block:true)
-
+从 `root[r]` 查键值不超过 l 的数量，即前驱小于 l 的位置数。前 `l-1` 个位置全部满足条件，减去它们后，每个值只剩区间内第一次出现的贡献。
 
 === 组织方式与维护约定
 

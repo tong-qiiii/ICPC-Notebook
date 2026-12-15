@@ -15,12 +15,11 @@ struct Event
     int l, r, id, op;
 };
 
-template <class InitPre, class InsertPre, class QueryPre, class InitSuf,
-          class InsertSuf, class QuerySuf>
+template <class InitPre, class InsertPre, class QueryPre, class InitSuf, class InsertSuf,
+          class QuerySuf>
 vector<ll> mo_second_offline(int n, vector<Query> q, const vector<ll> &pre,
-                             const vector<ll> &suf, InitPre init_pre,
-                             InsertPre insert_pre, QueryPre query_pre,
-                             InitSuf init_suf, InsertSuf insert_suf,
+                             const vector<ll> &suf, InitPre init_pre, InsertPre insert_pre,
+                             QueryPre query_pre, InitSuf init_suf, InsertSuf insert_suf,
                              QuerySuf query_suf)
 {
     int m = (int)q.size();
@@ -29,20 +28,15 @@ vector<ll> mo_second_offline(int n, vector<Query> q, const vector<ll> &pre,
     sort(q.begin(), q.end(),
          [&](const Query &A, const Query &B_)
          {
-             int ba = (A.l - 1) / B;
-             int bb = (B_.l - 1) / B;
-
+             int ba = (A.l - 1) / B, bb = (B_.l - 1) / B;
              if (ba != bb)
              {
                  return ba < bb;
              }
-
-             // 奇偶块优化
              if (ba & 1)
              {
                  return A.r > B_.r;
              }
-
              return A.r < B_.r;
          });
 
@@ -59,44 +53,25 @@ vector<ll> mo_second_offline(int n, vector<Query> q, const vector<ll> &pre,
         int l = q[id].l;
         int r = q[id].r;
 
-        if (R < r)
+        delta[id] = (pre[r] - pre[R]) + (suf[l] - suf[L]);
+        if (L > 1 && R != r)
         {
-            delta[id] += pre[r] - pre[R];
-
-            if (L > 1)
+            int op = 1;
+            if (R < r)
             {
-                pre_event[L - 1].push_back({R + 1, r, id, -1});
+                op = -1;
             }
+            pre_event[L - 1].push_back({min(R, r) + 1, max(R, r), id, op});
         }
-        else if (R > r)
-        {
-            delta[id] -= pre[R] - pre[r];
-
-            if (L > 1)
-            {
-                pre_event[L - 1].push_back({r + 1, R, id, 1});
-            }
-        }
-
         R = r;
-
-        if (L > l)
+        if (R < n && L != l)
         {
-            delta[id] += suf[l] - suf[L];
-
-            if (R < n)
+            int op = 1;
+            if (L > l)
             {
-                suf_event[R + 1].push_back({l, L - 1, id, -1});
+                op = -1;
             }
-        }
-        else if (L < l)
-        {
-            delta[id] -= suf[L] - suf[l];
-
-            if (R < n)
-            {
-                suf_event[R + 1].push_back({L, l - 1, id, 1});
-            }
+            suf_event[R + 1].push_back({min(L, l), max(L, l) - 1, id, op});
         }
 
         L = l;

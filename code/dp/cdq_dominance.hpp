@@ -65,59 +65,37 @@ struct BIT
 template <bool STRICT_X = true, bool STRICT_Y = true, bool STRICT_Z = true>
 struct CDQDominance
 {
-
     int n;
     vector<Node> a;
     BIT bit;
 
     void trans(int l, int mid, int r)
     {
-        vector<int> L, R;
-
-        for (int i = l; i <= mid; ++i)
+        vector<int> L(mid - l + 1), R(r - mid);
+        iota(L.begin(), L.end(), l);
+        iota(R.begin(), R.end(), mid + 1);
+        auto cmp = [&](int i, int j)
         {
-            L.push_back(i);
-        }
-
-        for (int i = mid + 1; i <= r; ++i)
-        {
-            R.push_back(i);
-        }
-
-        auto cmp_y = [&](int i, int j)
-        {
-            if (a[i].y != a[j].y)
-            {
-                return a[i].y < a[j].y;
-            }
-            if (a[i].z != a[j].z)
-            {
-                return a[i].z < a[j].z;
-            }
-            return i < j;
+            return a[i].y < a[j].y;
         };
-
-        sort(L.begin(), L.end(), cmp_y);
-        sort(R.begin(), R.end(), cmp_y);
+        sort(L.begin(), L.end(), cmp);
+        sort(R.begin(), R.end(), cmp);
 
         int p = 0;
 
         for (int v : R)
         {
-            // 第二维：
-            // strict    -> y[left] <  y[right]
-            // nonstrict -> y[left] <= y[right]
-            while (p < (int)L.size() &&
-                   (STRICT_Y ? a[L[p]].y < a[v].y : a[L[p]].y <= a[v].y))
+            while (p < (int)L.size())
             {
-                bit.modify(a[L[p]].rz, a[L[p]].dp);
+                int u = L[p];
+                if (a[u].y > a[v].y || (STRICT_Y && a[u].y == a[v].y))
+                {
+                    break;
+                }
+                bit.modify(a[u].rz, a[u].dp);
                 ++p;
             }
-
-            // 第三维：
-            // strict    -> query(rz - 1)
-            // nonstrict -> query(rz)
-            int q = a[v].rz - (STRICT_Z ? 1 : 0);
+            int q = a[v].rz - STRICT_Z;
 
             ll best = bit.query(q);
 
@@ -130,54 +108,17 @@ struct CDQDominance
         bit.clear();
     }
 
+    // 严格 x 时按整组分治。同值组不会跨过分界。
+    vector<int> end_pos;
     void cdq(int l, int r)
     {
         if (l >= r)
         {
             return;
         }
-
-        int mid = (l + r) >> 1;
-
-        if constexpr (STRICT_X)
-        {
-            // 严格 x：相同 x 不能跨 CDQ 两侧。
-
-            int rr = mid;
-
-            while (rr < r && a[rr + 1].x == a[mid].x)
-            {
-                ++rr;
-            }
-
-            if (rr < r)
-            {
-                mid = rr;
-            }
-            else
-            {
-                int left = mid;
-
-                while (left > l && a[left - 1].x == a[mid].x)
-                {
-                    --left;
-                }
-
-                // 整段 x 完全相同，不存在严格 x 转移
-                if (left == l)
-                {
-                    return;
-                }
-
-                mid = left - 1;
-            }
-        }
-
+        int mid = (l + r) / 2;
         cdq(l, mid);
-
-        // 左半部分 dp 已经求完，用它更新右半部分
-        trans(l, mid, r);
-
+        trans(end_pos[l - 1] + 1, end_pos[mid], end_pos[r]);
         cdq(mid + 1, r);
     }
 
@@ -194,23 +135,20 @@ struct CDQDominance
             a[i].id = i;
         }
         // x 允许取等时，用 y,z,id 固定合法转移顺序。
+
         sort(a.begin() + 1, a.end(),
-             [](const Node &A, const Node &B)
+             [](const Node &u, const Node &v)
              {
-                 if (A.x != B.x)
-                 {
-                     return A.x < B.x;
-                 }
-                 if (A.y != B.y)
-                 {
-                     return A.y < B.y;
-                 }
-                 if (A.z != B.z)
-                 {
-                     return A.z < B.z;
-                 }
-                 return A.id < B.id;
+                 return tie(u.x, u.y, u.z, u.id) < tie(v.x, v.y, v.z, v.id);
              });
+        end_pos.assign(1, 0);
+        for (int i = 1; i <= n; ++i)
+        {
+            if (!STRICT_X || i == n || a[i].x != a[i + 1].x)
+            {
+                end_pos.push_back(i);
+            }
+        }
 
         vector<ll> zs;
 
@@ -225,15 +163,14 @@ struct CDQDominance
 
         for (int i = 1; i <= n; ++i)
         {
-            a[i].rz =
-                lower_bound(zs.begin(), zs.end(), a[i].z) - zs.begin() + 1;
+            a[i].rz = lower_bound(zs.begin(), zs.end(), a[i].z) - zs.begin() + 1;
 
             a[i].dp = a[i].w;
         }
 
         bit.init(zs.size());
 
-        cdq(1, n);
+        cdq(1, (int)end_pos.size() - 1);
 
         ll ans = NEG;
 

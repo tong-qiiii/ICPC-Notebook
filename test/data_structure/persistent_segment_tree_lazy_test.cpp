@@ -44,5 +44,13 @@ int main()
             }
         }
     }
+
+    PST tree;
+    int u = tree.modify(0, 1, 8, 1, 8, Tag(2));
+    int before = tree.tr.size();
+    int v = tree.modify(u, 1, 8, 1, 1, Tag(5));
+    assert((int)tree.tr.size() - before == 7);
+    assert(tree.query(u, 1, 8, 1, 8).sum == 16);
+    assert(tree.query(v, 1, 8, 1, 8).sum == 21);
     cout << "PASS persistent_segment_tree_lazy\n";
 }

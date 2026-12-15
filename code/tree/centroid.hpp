@@ -47,7 +47,8 @@ struct Centroid
         }
         return ans;
     }
-private:
+
+  private:
     ll ans = 0;
     vector<int> siz;
     vector<char> removed;
@@ -94,11 +95,11 @@ private:
         }
     }
 
-    ll count_pairs(vector<__int128> &ds)
+    ll count_pairs(vector<__int128> &ds, int l)
     {
-        sort(ds.begin(), ds.end());
+        sort(ds.begin() + l, ds.end());
         ll res = 0;
-        int l = 0, r = (int)ds.size() - 1;
+        int r = (int)ds.size() - 1;
         while (l < r)
         {
             if (ds[l] + ds[r] <= k)
@@ -128,12 +129,13 @@ private:
             {
                 continue;
             }
-            vector<__int128> sub;
-            collect(v, c, w, sub);
-            ans -= count_pairs(sub);
-            all.insert(all.end(), sub.begin(), sub.end());
+
+            int l = all.size();
+            collect(v, c, w, all);
+            ans -= count_pairs(all, l);
         }
-        ans += count_pairs(all);
+        ans += count_pairs(all, 0);
+
         for (auto [v, w] : g[c])
         {
             if (!removed[v])

@@ -1,4 +1,5 @@
 #pragma once
+#include <cassert>
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
@@ -55,29 +56,13 @@ struct LiChaoMin
             return;
         }
 
-        if (tr[p].line.k == nw.k)
-        {
-            if (nw.b < tr[p].line.b)
-            {
-                tr[p].line = nw;
-            }
-            return;
-        }
-
         ll mid = l + (ll)(((i128)r - l) / 2);
-        bool lef = nw.eval(l) < tr[p].line.eval(l);
-        bool midBetter = nw.eval(mid) < tr[p].line.eval(mid);
-
-        if (midBetter)
+        Line &best = tr[p].line;
+        if (nw.eval(mid) < best.eval(mid))
         {
-            swap(nw, tr[p].line);
+            swap(nw, best);
         }
-        if (l == r)
-        {
-            return;
-        }
-
-        if (lef != midBetter)
+        if (nw.eval(l) < best.eval(l))
         {
             if (!tr[p].ls)
             {
@@ -85,7 +70,7 @@ struct LiChaoMin
             }
             add(nw, tr[p].ls, l, mid);
         }
-        else
+        else if (nw.eval(r) < best.eval(r))
         {
             if (!tr[p].rs)
             {
@@ -104,7 +89,11 @@ struct LiChaoMin
     {
         const i128 IINF = (i128)1 << 120;
 
-        i128 res = tr[p].has ? tr[p].line.eval(x) : IINF;
+        i128 res = IINF;
+        if (tr[p].has)
+        {
+            res = tr[p].line.eval(x);
+        }
         if (l == r)
         {
             return res;

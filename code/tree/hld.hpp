@@ -46,8 +46,7 @@ struct HLD
         dfs2(root, root);
     }
 
-    template<class F>
-    void path(int u, int v, F &&f) const
+    template <class F> void path(int u, int v, F &&f, bool edge = false) const
     {
         while (top[u] != top[v])
         {
@@ -62,31 +61,16 @@ struct HLD
         {
             swap(u, v);
         }
-        f(dfn[u], dfn[v]);
-    }
 
-    template<class F>
-    void path_edge(int u, int v, F &&f) const
+        if (dfn[u] + edge <= dfn[v])
+        {
+            f(dfn[u] + edge, dfn[v]);
+        }
+    }
+    template <class F> void path_edge(int u, int v, F &&f) const
     {
-        while (top[u] != top[v])
-        {
-            if (dep[top[u]] < dep[top[v]])
-            {
-                swap(u, v);
-            }
-            f(dfn[top[u]], dfn[u]);
-            u = fa[top[u]];
-        }
-        if (dep[u] > dep[v])
-        {
-            swap(u, v);
-        }
-        if (dfn[u] < dfn[v])
-        {
-            f(dfn[u] + 1, dfn[v]);
-        }
+        path(u, v, f, true);
     }
-
     pair<int, int> subtree(int u) const
     {
         return {dfn[u], dfn[u] + siz[u] - 1};
@@ -102,9 +86,14 @@ struct HLD
             }
             u = fa[top[u]];
         }
-        return dep[u] < dep[v] ? u : v;
+        if (dep[u] < dep[v])
+        {
+            return u;
+        }
+        return v;
     }
-private:
+
+  private:
     void dfs1(int u, int p)
     {
         fa[u] = p;

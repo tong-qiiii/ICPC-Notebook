@@ -76,13 +76,14 @@ struct PST
 
     int modify(int pre, int l, int r, int pos, const Info &v)
     {
-        int cur = clone(pre);
 
         if (l == r)
         {
-            tr[cur].info = v;
-            return cur;
+            int u = clone(0);
+            tr[u].info = v;
+            return u;
         }
+        int cur = clone(pre);
 
         int mid = (l + r) >> 1;
 
@@ -102,7 +103,7 @@ struct PST
 
     Info query(int p, int l, int r, int L, int R) const
     {
-        if (L <= l && r <= R)
+        if (!p || (L <= l && r <= R))
         {
             return tr[p].info;
         }

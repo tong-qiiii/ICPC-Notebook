@@ -6,8 +6,7 @@ using namespace std;
 #endif
 
 #include "geometry_base.hpp"
-inline vector<PointI> convex_hull(vector<PointI> p,
-                                  bool keep_collinear = false)
+inline vector<PointI> convex_hull(vector<PointI> p, bool keep_collinear = false)
 {
     sort(p.begin(), p.end());
     p.erase(unique(p.begin(), p.end()), p.end());
@@ -39,52 +38,29 @@ inline vector<PointI> convex_hull(vector<PointI> p,
         return {p.front(), p.back()};
     }
 
-    vector<PointI> lo, up;
-
-    for (PointI x : p)
+    vector<PointI> lo;
+    auto sweep = [&]()
     {
-        while ((int)lo.size() >= 2)
+        int start = lo.size();
+        for (PointI u : p)
         {
-            int o = orient(lo[(int)lo.size() - 2], lo.back(), x);
-
-            if (keep_collinear ? o < 0 : o <= 0)
+            while ((int)lo.size() >= start + 2)
             {
+                int k = lo.size();
+                int d = orient(lo[k - 2], lo[k - 1], u);
+                if (d > 0 || (keep_collinear && d == 0))
+                {
+                    break;
+                }
                 lo.pop_back();
             }
-            else
-            {
-                break;
-            }
+            lo.push_back(u);
         }
-
-        lo.push_back(x);
-    }
-
-    for (int i = n - 1; i >= 0; --i)
-    {
-        PointI x = p[i];
-
-        while ((int)up.size() >= 2)
-        {
-            int o = orient(up[(int)up.size() - 2], up.back(), x);
-
-            if (keep_collinear ? o < 0 : o <= 0)
-            {
-                up.pop_back();
-            }
-            else
-            {
-                break;
-            }
-        }
-
-        up.push_back(x);
-    }
-
-    lo.pop_back();
-    up.pop_back();
-
-    lo.insert(lo.end(), up.begin(), up.end());
+        lo.pop_back();
+    };
+    sweep();
+    reverse(p.begin(), p.end());
+    sweep();
 
     return lo;
 }

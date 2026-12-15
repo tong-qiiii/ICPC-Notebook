@@ -11,8 +11,7 @@ struct Query
 };
 
 template <class Add, class Del>
-vector<ll> mo_tree(const vector<vector<int>> &g,
-                   const vector<pair<int, int>> &paths, ll &now,
+vector<ll> mo_tree(const vector<vector<int>> &g, const vector<pair<int, int>> &paths, ll &now,
                    Add add_node, Del del_node)
 {
     int n = (int)g.size() - 1;
@@ -21,14 +20,7 @@ vector<ll> mo_tree(const vector<vector<int>> &g,
     {
         return {};
     }
-    int LOG = 1;
-    while ((1LL << LOG) <= n)
-    {
-        ++LOG;
-    }
-
-    vector<vector<int>> fa(LOG, vector<int>(n + 1));
-    vector<int> dep(n + 1);
+    vector<int> fa(n + 1), up(n + 1), dep(n + 1);
     vector<int> in(n + 1), out(n + 1);
     vector<int> euler(2 * n + 1);
 
@@ -37,11 +29,12 @@ vector<ll> mo_tree(const vector<vector<int>> &g,
     auto dfs = [&](auto &&self, int u, int f) -> void
     {
         dep[u] = dep[f] + 1;
-        fa[0][u] = f;
 
-        for (int k = 1; k < LOG; ++k)
+        fa[u] = up[u] = f;
+        int a = up[f], b = up[a];
+        if (2 * dep[a] == dep[f] + dep[b])
         {
-            fa[k][u] = fa[k - 1][fa[k - 1][u]];
+            up[u] = b;
         }
 
         in[u] = ++timer;
@@ -63,40 +56,19 @@ vector<ll> mo_tree(const vector<vector<int>> &g,
 
     dfs(dfs, 1, 0);
 
+    // 调用前已经按入栈时间排好序。
     auto lca = [&](int u, int v)
     {
-        if (dep[u] < dep[v])
+        while (in[v] > in[u])
         {
-            swap(u, v);
-        }
-
-        int d = dep[u] - dep[v];
-
-        for (int k = LOG - 1; k >= 0; --k)
-        {
-            if ((d >> k) & 1)
+            while (in[up[v]] > in[u])
             {
-                u = fa[k][u];
+                v = up[v];
             }
+            v = fa[v];
         }
-
-        if (u == v)
-        {
-            return u;
-        }
-
-        for (int k = LOG - 1; k >= 0; --k)
-        {
-            if (fa[k][u] != fa[k][v])
-            {
-                u = fa[k][u];
-                v = fa[k][v];
-            }
-        }
-
-        return fa[0][u];
+        return v;
     };
-
     vector<Query> q(m);
 
     for (int id = 0; id < m; ++id)
@@ -127,20 +99,15 @@ vector<ll> mo_tree(const vector<vector<int>> &g,
     sort(q.begin(), q.end(),
          [&](const Query &A, const Query &B_)
          {
-             int ba = (A.l - 1) / B;
-             int bb = (B_.l - 1) / B;
-
+             int ba = (A.l - 1) / B, bb = (B_.l - 1) / B;
              if (ba != bb)
              {
                  return ba < bb;
              }
-
-             // 奇偶块优化
              if (ba & 1)
              {
                  return A.r > B_.r;
              }
-
              return A.r < B_.r;
          });
 
@@ -188,12 +155,11 @@ vector<ll> mo_tree(const vector<vector<int>> &g,
         if (extra)
         {
             add_node(extra);
-            ans[id] = now;
-            del_node(extra);
         }
-        else
+        ans[id] = now;
+        if (extra)
         {
-            ans[id] = now;
+            del_node(extra);
         }
     }
 

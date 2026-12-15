@@ -60,5 +60,44 @@ int main()
         int root = zero.merge(zero.root[1], zero.root[2]);
         assert(zero.tr[root].mx == 0 && zero.tr[root].pos == 0);
     }
+
+    for (int t = 1; t <= 300; ++t)
+    {
+        int n = gen() % 40 + 1;
+        int l = gen() % n + 1, r = gen() % n + 1;
+        SegMerge seg(2, n);
+        vector<int> a(n + 1);
+        for (int i = 1; i <= n; ++i)
+        {
+            a[i] = gen() % 20;
+            if (a[i])
+            {
+                seg.add(1, i, a[i]);
+            }
+        }
+        tie(seg.root[1], seg.root[2]) = seg.split(seg.root[1], l, r);
+        auto check = [&](int id, int mode)
+        {
+            int best = 0;
+            for (int i = 1; i <= n; ++i)
+            {
+                if (mode && (l <= i && i <= r) != (mode == 2))
+                {
+                    continue;
+                }
+                if (a[i] > a[best])
+                {
+                    best = i;
+                }
+            }
+            auto node = seg.tr[seg.root[id]];
+            assert(node.pos == best && node.mx == a[best]);
+        };
+        check(1, 1);
+        check(2, 2);
+        seg.root[1] = seg.merge(seg.root[1], seg.root[2]);
+        seg.root[2] = 0;
+        check(1, 0);
+    }
     cout << "PASS segment_tree_merge\n";
 }

@@ -19,7 +19,8 @@ struct MCMFPotential
     int n;
     vector<vector<Edge>> g;
     vector<ll> dis, h;
-    vector<int> pre_v, pre_e;
+    // pre[v] 是 v 的邻接表中指回前驱的反向边编号。
+    vector<int> pre;
     vector<char> in;
 
     MCMFPotential(int n = 0)
@@ -33,8 +34,7 @@ struct MCMFPotential
         g.assign(n + 1, {});
         dis.resize(n + 1);
         h.resize(n + 1);
-        pre_v.resize(n + 1);
-        pre_e.resize(n + 1);
+        pre.resize(n + 1);
         in.resize(n + 1);
     }
 
@@ -44,7 +44,9 @@ struct MCMFPotential
         int iv = g[v].size();
 
         if (u == v)
+        {
             ++iv;
+        }
 
         g[u].push_back({v, iv, cap, cost});
         g[v].push_back({u, iu, 0, -cost});
@@ -68,7 +70,7 @@ struct MCMFPotential
             q.pop();
             in[u] = false;
 
-            for (const auto& e : g[u])
+            for (const auto &e : g[u])
             {
                 if (e.cap > 0 && h[e.to] > h[u] + e.cost)
                 {
@@ -84,8 +86,12 @@ struct MCMFPotential
         }
 
         for (int i = 1; i <= n; ++i)
+        {
             if (h[i] == INF)
+            {
                 h[i] = 0;
+            }
+        }
     }
 
     bool dijkstra(int s, int t)
@@ -105,33 +111,40 @@ struct MCMFPotential
             pq.pop();
 
             if (d != dis[u])
-                continue;
-
-            for (int i = 0; i < (int)g[u].size(); ++i)
             {
-                Edge& e = g[u][i];
+                continue;
+            }
 
+            for (const Edge &e : g[u])
+            {
                 if (e.cap == 0)
+                {
                     continue;
+                }
 
                 ll nd = d + e.cost + h[u] - h[e.to];
 
                 if (dis[e.to] > nd)
                 {
                     dis[e.to] = nd;
-                    pre_v[e.to] = u;
-                    pre_e[e.to] = i;
+                    pre[e.to] = e.rev;
                     pq.push({nd, e.to});
                 }
             }
         }
 
         if (dis[t] == INF)
+        {
             return false;
+        }
 
         for (int i = 1; i <= n; ++i)
+        {
             if (dis[i] != INF)
+            {
                 h[i] += dis[i];
+            }
+        }
 
         return true;
     }
@@ -139,7 +152,9 @@ struct MCMFPotential
     pll flow(int s, int t, ll lim = numeric_limits<ll>::max())
     {
         if (s == t)
+        {
             return {0, 0};
+        }
 
         ll maxflow = 0;
         ll mincost = 0;
@@ -150,15 +165,18 @@ struct MCMFPotential
         {
             ll f = lim - maxflow;
 
-            for (int v = t; v != s; v = pre_v[v])
-                f = min(f, g[pre_v[v]][pre_e[v]].cap);
-
-            for (int v = t; v != s; v = pre_v[v])
+            for (int v = t; v != s;)
             {
-                Edge& e = g[pre_v[v]][pre_e[v]];
-
-                e.cap -= f;
-                g[e.to][e.rev].cap += f;
+                const Edge &e = g[v][pre[v]];
+                f = min(f, g[e.to][e.rev].cap);
+                v = e.to;
+            }
+            for (int v = t; v != s;)
+            {
+                Edge &e = g[v][pre[v]];
+                e.cap += f;
+                g[e.to][e.rev].cap -= f;
+                v = e.to;
             }
 
             maxflow += f;

@@ -143,6 +143,31 @@ vector<int> tree_path(const vector<vector<int>>& tree, int s, int t)
 
 void test_jump_graph()
 {
+
+    JumpGraph chain(65);
+    for (int u = 2; u <= 65; ++u)
+    {
+        chain.add_tree(u - 1, u);
+    }
+    for (int root : {1, 27, 65})
+    {
+        for (int len = 1; len <= 64; ++len)
+        {
+            chain.build(root);
+            int before = accumulate(chain.indeg.begin(), chain.indeg.end(), 0);
+            chain.p2path(65, 1, len);
+            int after = accumulate(chain.indeg.begin(), chain.indeg.end(), 0);
+            check(after - before <= 4, "at most four blocks");
+            auto reach = reachability(chain.g);
+            for (int v = 1; v < 65; ++v)
+            {
+                check(bool(reach[65][v]) == (v <= len), "exact chain range");
+            }
+            check(chain.topo().size() == 65, "overlap preserves DAG");
+            chain.path2p(1, len, 65);
+            check(chain.topo().empty(), "opposite path creates cycle");
+        }
+    }
     for (int tc = 0; tc < 90; ++tc)
     {
         int n = rand_int(1, 8);

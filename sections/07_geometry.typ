@@ -337,13 +337,13 @@ assert(h.size() == 3);
 #source_code(("geometry/convex_hull.hpp",))
 
 
-== #text("凸多边形点包含 O(n)，含退化检查") <algo-geometry-convex-contains>
+== #text("凸多边形点包含与共线边界") <algo-geometry-convex-contains>
 
 #text("原稿来源：7.7 凸多边形点包含 O(log n)")
 
 
 #strong[#text("用途")]#text("：判断点位于凸多边形外部、边界或内部。")
-#strong[#text("复杂度")]#text("：时间 ")#raw("O(n)")#text("（面积判退化为线性，扇形二分为 O(log n)），空间 ")#raw("O(1)")#text("。")
+#strong[#text("复杂度")]#text("：时间 ")#raw("O(log n)")#text("，首点位于边内部或全部共线时改为逐边判定 O(n)，空间 ")#raw("O(1)")#text("。")
 #strong[#text("下标")]#text("：凸多边形顶点 ")#raw("0-indexed")#text("。")
 #strong[#text("限制")]#text("：输入按 CCW 排列，不重复首点。")
 #strong[#text("注意")]#text("：兼容 ")#raw("convex_hull(raw)")#text("，也兼容 ")#raw("convex_hull(raw, true)")#text(" 保留边界共线点的输出。")
@@ -376,13 +376,13 @@ assert(point_in_convex_polygon(h, {2, 2}) == PointInPolygon::IN);
 #source_code(("geometry/convex_contains.hpp",))
 
 
-== #text("凸多边形点包含 O(n)，含退化检查") <algo-geometry-convex-contains-variant>
+== #text("凸多边形多次点包含查询") <algo-geometry-convex-contains-variant>
 
 #text("原稿来源：7.8 凸多边形点包含 O(log n)")
 
 
 #strong[#text("用途")]#text("：判断点位于凸多边形外部、边界或内部。")
-#strong[#text("复杂度")]#text("：时间 ")#raw("O(n)")#text("（面积判退化为线性，扇形二分为 O(log n)），空间 ")#raw("O(1)")#text("。")
+#strong[#text("复杂度")]#text("：时间 ")#raw("O(n)")#text(" 预处理，单次查询 O(log n)，空间 ")#raw("O(n)")#text("。")
 #strong[#text("下标")]#text("：凸多边形顶点 ")#raw("0-indexed")#text("。")
 #strong[#text("限制")]#text("：输入按 CCW 排列，不重复首点。")
 #strong[#text("注意")]#text("：兼容 ")#raw("convex_hull(raw)")#text("，也兼容 ")#raw("convex_hull(raw, true)")#text(" 保留边界共线点的输出。")
@@ -393,23 +393,19 @@ assert(point_in_convex_polygon(h, {2, 2}) == PointInPolygon::IN);
 
 === #text("现场记忆")
 
-#raw("以 p[0] 为扇形原点。\n\n先判：\n    q 是否位于首射线与尾射线之间\n\n落在首 / 尾射线：\n    直接 on_segment 判 ON\n\n否则二分找到：\n    angle(p[l]) <= angle(q) < angle(p[l+1])\n\n最后看：\n    orient(p[l], p[l+1], q)\n\n> 0 -> IN\n= 0 -> ON\n< 0 -> OUT",block:true)
-
-
-=== 组织方式与维护约定
-
-#text("普通函数 / 函数模板：单次求解或回调骨架，不增加工程封装。")
+`ConvexQuery` 一次扫描保留严格拐点。全共线时只保留两端，空集、单点与线段直接判定。后续复用上节扇形二分。
 
 === 最小调用示例
 
 ```cpp
 auto h = convex_hull(vector<PointI>{{0, 0}, {4, 0}, {4, 4}, {0, 4}});
-assert(point_in_convex_polygon(h, {2, 2}) == PointInPolygon::IN);
+ConvexQuery cq(h);
+assert(cq.query({2, 2}) == PointInPolygon::IN);
 ```
 
 === 模板引用
 
-*代码依赖：* 先复制 #link(<shared-geometry-base>)[二维点与向量骨架]、#ref(<algo-geometry-line-segment>, supplement: none)、#ref(<algo-geometry-polygon>, supplement: none)、#ref(<algo-geometry-convex-hull>, supplement: none)；各依赖只复制一次，下方仅展示本节实现。
+*代码依赖：* 先复制 #link(<shared-geometry-base>)[二维点与向量骨架]、#ref(<algo-geometry-line-segment>, supplement: none)、#ref(<algo-geometry-polygon>, supplement: none)、#ref(<algo-geometry-convex-hull>, supplement: none)、#ref(<algo-geometry-convex-contains>, supplement: none)；各依赖只复制一次，下方仅展示本节实现。
 
 #source_code(("geometry/convex_contains_variant.hpp",))
 

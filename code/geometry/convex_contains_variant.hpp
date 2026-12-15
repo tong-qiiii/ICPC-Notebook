@@ -1,129 +1,33 @@
 #pragma once
-#include <bits/stdc++.h>
-using namespace std;
-#ifndef ll
-#define ll long long
-#endif
+#include "convex_contains.hpp"
 
-#include "polygon.hpp"
-#include "convex_hull.hpp"
-inline PointInPolygon point_in_convex_polygon(const vector<PointI> &p,
-                                              PointI q)
+// 输入为逆时针凸包，可保留边上的共线点，不重复首点。
+struct ConvexQuery
 {
-    int n = (int)p.size();
+    vector<PointI> p;
 
-    if (n == 0)
+    ConvexQuery(const vector<PointI> &a)
     {
-        return PointInPolygon::OUT;
-    }
-
-    if (n == 1)
-    {
-        return q == p[0] ? PointInPolygon::ON : PointInPolygon::OUT;
-    }
-
-    if (n == 2)
-    {
-        return on_segment(q, SegmentI{p[0], p[1]}) ? PointInPolygon::ON
-                                                   : PointInPolygon::OUT;
-    }
-
-    // convex_hull(..., true) 的全共线输出
-    if (sgn(polygon_area2(p)) == 0)
-    {
-        return on_segment(q, SegmentI{p.front(), p.back()})
-                   ? PointInPolygon::ON
-                   : PointInPolygon::OUT;
-    }
-
-    // 找首射线上离 p[0] 最远的边界点
-    int lo = 1, hi = n - 1;
-
-    while (lo < hi)
-    {
-        int mid = (lo + hi + 1) / 2;
-
-        if (orient(p[0], p[1], p[mid]) == 0)
+        int n = a.size();
+        for (int i = 0; i < n; ++i)
         {
-            lo = mid;
+            if (orient(a[(i + n - 1) % n], a[i], a[(i + 1) % n]) != 0)
+            {
+                p.push_back(a[i]);
+            }
         }
-        else
+        if (p.empty() && n)
         {
-            hi = mid - 1;
+            auto [l, r] = minmax_element(a.begin(), a.end());
+            p.push_back(*l);
+            if (*l != *r)
+            {
+                p.push_back(*r);
+            }
         }
     }
-
-    int L = lo;
-
-    // 找尾射线上离 p[0] 最远的边界点
-    lo = 1;
-    hi = n - 1;
-
-    while (lo < hi)
+    PointInPolygon query(PointI q) const
     {
-        int mid = (lo + hi) / 2;
-
-        if (orient(p[0], p[n - 1], p[mid]) == 0)
-        {
-            hi = mid;
-        }
-        else
-        {
-            lo = mid + 1;
-        }
+        return point_in_convex_polygon(p, q);
     }
-
-    int R = lo;
-
-    int a = orient(p[0], p[L], q);
-    int b = orient(p[0], p[R], q);
-
-    if (a < 0 || b > 0)
-    {
-        return PointInPolygon::OUT;
-    }
-
-    if (a == 0)
-    {
-        return on_segment(q, SegmentI{p[0], p[L]}) ? PointInPolygon::ON
-                                                   : PointInPolygon::OUT;
-    }
-
-    if (b == 0)
-    {
-        return on_segment(q, SegmentI{p[0], p[R]}) ? PointInPolygon::ON
-                                                   : PointInPolygon::OUT;
-    }
-
-    int l = L, r = R;
-
-    while (r - l > 1)
-    {
-        int mid = (l + r) / 2;
-
-        if (orient(p[0], p[mid], q) >= 0)
-        {
-            l = mid;
-        }
-        else
-        {
-            r = mid;
-        }
-    }
-
-    int o = orient(p[l], p[l + 1], q);
-
-    if (o < 0)
-    {
-        return PointInPolygon::OUT;
-    }
-
-    if (o == 0)
-    {
-        return on_segment(q, SegmentI{p[l], p[l + 1]})
-                   ? PointInPolygon::ON
-                   : PointInPolygon::OUT;
-    }
-
-    return PointInPolygon::IN;
-}
+};

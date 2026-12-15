@@ -7,7 +7,6 @@ using namespace std;
 
 struct LiChao
 {
-
     using i128 = __int128_t;
 
     static constexpr ll NEG_INF = std::numeric_limits<ll>::lowest();
@@ -28,6 +27,7 @@ struct LiChao
         int lc = 0;
         int rc = 0;
         Line line;
+        bool has = false;
     };
 
     ll L = 0, R = -1;
@@ -83,39 +83,44 @@ struct LiChao
 
     void insert_line(int p, ll l, ll r, Line line)
     {
-        ll mid = midpoint(l, r);
-
-        bool lef = line.eval(l) > tr[p].line.eval(l);
-        bool mid_better = line.eval(mid) > tr[p].line.eval(mid);
-
-        if (mid_better)
+        if (!tr[p].has)
         {
-            std::swap(line, tr[p].line);
-        }
-
-        if (l == r)
-        {
+            tr[p].line = line;
+            tr[p].has = true;
             return;
         }
-
-        if (lef != mid_better)
+        ll mid = midpoint(l, r);
+        Line &best = tr[p].line;
+        if (line.eval(mid) > best.eval(mid))
         {
-            if (!tr[p].lc)
-            {
-                int q = new_node();
-                tr[p].lc = q;
-            }
-            insert_line(tr[p].lc, l, mid, line);
+            swap(line, best);
         }
-        else
+        // 直线差是一次函数，两端都不优就不再开点。
+        if (line.eval(l) > best.eval(l))
+        {
+            insert_line(child(p, false), l, mid, line);
+        }
+        else if (line.eval(r) > best.eval(r))
+        {
+            insert_line(child(p, true), mid + 1, r, line);
+        }
+    }
+
+    int child(int p, bool right)
+    {
+        if (right)
         {
             if (!tr[p].rc)
             {
-                int q = new_node();
-                tr[p].rc = q;
+                tr[p].rc = new_node();
             }
-            insert_line(tr[p].rc, mid + 1, r, line);
+            return tr[p].rc;
         }
+        if (!tr[p].lc)
+        {
+            tr[p].lc = new_node();
+        }
+        return tr[p].lc;
     }
 
     void insert_seg(int p, ll l, ll r, ll ql, ll qr, Line line)
@@ -130,22 +135,12 @@ struct LiChao
 
         if (ql <= mid)
         {
-            if (!tr[p].lc)
-            {
-                int q = new_node();
-                tr[p].lc = q;
-            }
-            insert_seg(tr[p].lc, l, mid, ql, qr, line);
+            insert_seg(child(p, false), l, mid, ql, qr, line);
         }
 
         if (qr > mid)
         {
-            if (!tr[p].rc)
-            {
-                int q = new_node();
-                tr[p].rc = q;
-            }
-            insert_seg(tr[p].rc, mid + 1, r, ql, qr, line);
+            insert_seg(child(p, true), mid + 1, r, ql, qr, line);
         }
     }
 

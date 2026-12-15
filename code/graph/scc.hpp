@@ -10,7 +10,6 @@ struct SCC
     int n, timer, cnt;
     vector<vector<int>> g;
     vector<int> dfn, low, bel, siz, stk;
-    vector<char> in;
 
     SCC(int n = 0)
     {
@@ -27,7 +26,6 @@ struct SCC
         bel.assign(n + 1, 0);
         siz.clear();
         stk.clear();
-        in.assign(n + 1, false);
     }
 
     void add(int u, int v)
@@ -39,7 +37,6 @@ struct SCC
     {
         dfn[u] = low[u] = ++timer;
         stk.push_back(u);
-        in[u] = true;
 
         for (int v : g[u])
         {
@@ -48,7 +45,7 @@ struct SCC
                 dfs(v);
                 low[u] = min(low[u], low[v]);
             }
-            else if (in[v])
+            else if (!bel[v])
             {
                 // back edge: use dfn[v], not low[v]
                 low[u] = min(low[u], dfn[v]);
@@ -58,13 +55,17 @@ struct SCC
         if (low[u] == dfn[u])
         {
             ++cnt;
+            siz.push_back(0);
             while (true)
             {
-                int x = stk.back();
+                int v = stk.back();
                 stk.pop_back();
-                in[x] = false;
-                bel[x] = cnt;
-                if (x == u) break;
+                bel[v] = cnt;
+                ++siz[cnt];
+                if (v == u)
+                {
+                    break;
+                }
             }
         }
     }
@@ -73,18 +74,18 @@ struct SCC
     {
         timer = cnt = 0;
         fill(dfn.begin(), dfn.end(), 0);
-        fill(low.begin(), low.end(), 0);
+
         fill(bel.begin(), bel.end(), 0);
-        fill(in.begin(), in.end(), false);
         stk.clear();
+        siz.assign(1, 0);
 
         for (int i = 1; i <= n; ++i)
+        {
             if (!dfn[i])
+            {
                 dfs(i);
-
-        siz.assign(cnt + 1, 0);
-        for (int u = 1; u <= n; ++u)
-            ++siz[bel[u]];
+            }
+        }
     }
 
     vector<vector<int>> dag() const
@@ -92,7 +93,9 @@ struct SCC
     {
         vector<vector<int>> nodes(cnt + 1), res(cnt + 1);
         for (int u = 1; u <= n; ++u)
+        {
             nodes[bel[u]].push_back(u);
+        }
 
         vector<int> vis(cnt + 1, 0);
 

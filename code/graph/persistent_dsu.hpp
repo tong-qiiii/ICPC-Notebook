@@ -9,8 +9,9 @@ struct PDSU
 {
     struct Node
     {
-        int l, r;
-        int fa, rk;
+        int l = 0, r = 0;
+        // 未建点默认是秩为 0 的根，负数记录根的秩。
+        int val = 0;
     };
 
     int n, base;
@@ -24,118 +25,81 @@ struct PDSU
     void init(int n_)
     {
         n = n_;
-        tr.clear();
-        tr.push_back({});
-        base = n ? build(1, n) : 0;
+
+        tr.assign(1, {});
+        base = 0;
     }
 
-    int new_node()
+    int get(int u, int l, int r, int pos) const
     {
-        tr.push_back({});
-        return tr.size() - 1;
+        if (!u || l == r)
+        {
+            return tr[u].val;
+        }
+        int mid = (l + r) / 2;
+        if (pos <= mid)
+        {
+            return get(tr[u].l, l, mid, pos);
+        }
+        return get(tr[u].r, mid + 1, r, pos);
     }
 
-    int new_node(const Node& x)
+    int modify(int pre, int l, int r, int pos, int v)
     {
-        tr.push_back(x);
-        return tr.size() - 1;
-    }
-
-    int build(int l, int r)
-    {
-        int u = new_node();
-
+        int u = tr.size();
+        tr.push_back(tr[pre]);
         if (l == r)
         {
-            tr[u].fa = l;
+            tr[u].val = v;
             return u;
         }
-
-        int mid = (l + r) >> 1;
-        tr[u].l = build(l, mid);
-        tr[u].r = build(mid + 1, r);
+        int mid = (l + r) / 2;
+        if (pos <= mid)
+        {
+            tr[u].l = modify(tr[pre].l, l, mid, pos, v);
+        }
+        else
+        {
+            tr[u].r = modify(tr[pre].r, mid + 1, r, pos, v);
+        }
         return u;
     }
 
-    int get(int u, int l, int r, int x) const
-
+    pair<int, int> locate(int root, int u) const
     {
-        if (l == r)
-            return u;
-
-        int mid = (l + r) >> 1;
-
-        if (x <= mid)
-            return get(tr[u].l, l, mid, x);
-        else
-            return get(tr[u].r, mid + 1, r, x);
-    }
-
-    int modify(int pre, int l, int r, int x, int fa, int rk)
-    {
-        int u = new_node(tr[pre]);
-
-        if (l == r)
+        int v = get(root, 1, n, u);
+        while (v > 0)
         {
-            if (fa != -1)
-                tr[u].fa = fa;
-            if (rk != -1)
-                tr[u].rk = rk;
-            return u;
+            u = v;
+            v = get(root, 1, n, u);
         }
-
-        int mid = (l + r) >> 1;
-
-        if (x <= mid)
-            tr[u].l = modify(tr[pre].l, l, mid, x, fa, rk);
-        else
-            tr[u].r = modify(tr[pre].r, mid + 1, r, x, fa, rk);
-
-        return u;
+        return {u, -v};
     }
-
-    int find(int root, int x) const
-
+    int find(int root, int u) const
     {
-        while (true)
+        return locate(root, u).first;
+    }
+    int merge(int root, int u, int v)
+    {
+        auto [a, ra] = locate(root, u);
+        auto [b, rb] = locate(root, v);
+        if (a == b)
         {
-            int u = get(root, 1, n, x);
-
-            if (tr[u].fa == x)
-                return x;
-
-            x = tr[u].fa;
-        }
-    }
-
-    int merge(int root, int x, int y)
-    {
-        x = find(root, x);
-        y = find(root, y);
-
-        if (x == y)
             return root;
-
-        int px = get(root, 1, n, x);
-        int py = get(root, 1, n, y);
-
-        if (tr[px].rk > tr[py].rk)
-        {
-            swap(x, y);
-            swap(px, py);
         }
-
-        int res = modify(root, 1, n, x, y, -1);
-
-        if (tr[px].rk == tr[py].rk)
-            res = modify(res, 1, n, y, -1, tr[py].rk + 1);
-
-        return res;
+        if (ra > rb)
+        {
+            swap(a, b);
+        }
+        root = modify(root, 1, n, a, b);
+        if (ra == rb)
+        {
+            root = modify(root, 1, n, b, -rb - 1);
+        }
+        return root;
     }
-
-    bool same(int root, int x, int y) const
-
+    bool same(int root, int u, int v) const
     {
-        return find(root, x) == find(root, y);
+        return find(root, u) == find(root, v);
     }
 };

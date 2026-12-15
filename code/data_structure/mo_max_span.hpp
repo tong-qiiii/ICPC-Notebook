@@ -32,12 +32,8 @@ inline vector<ll> mo_max_span(const vector<int> &a, vector<Query> q, int V)
 
         stk.push_back({x, lmn[x], rmx[x]});
 
-        lmn[x] = min(lmn[x], pos);
-        rmx[x] = max(rmx[x], pos);
-
-        now = max(now, 1LL * rmx[x] - lmn[x]);
+        add_right(pos);
     };
-
     auto rollback_left = [&](int)
     {
         auto [x, old_l, old_r] = stk.back();
@@ -53,6 +49,5 @@ inline vector<ll> mo_max_span(const vector<int> &a, vector<Query> q, int V)
         stk.clear();
         now = 0;
     };
-    return mo_rollback_add(n, move(q), now, add_right, add_left,
-                           rollback_left, clear);
+    return mo_rollback_add(n, move(q), now, add_right, add_left, rollback_left, clear);
 }
