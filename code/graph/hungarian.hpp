@@ -2,85 +2,77 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-inline pair<ll, vector<int>> hungarian(const vector<vector<ll>>& a)
-{
-    int n = a.size();
-    int m = n ? a[0].size() : 0;
+const i128 INF = (i128)1 << 120;
+int n, m;
+i128 ans;
+vector<vector<ll>> a;
+vector<i128> lu, lv, dis;
+vector<int> p, way, vis, match;
 
-    if (!n) return {0, {}};
-    assert(n <= m);
-
-    const ll INF = 1LL << 60;
-
-    vector<ll> u(n + 1), v(m + 1);
-    vector<int> p(m + 1), way(m + 1);
-
-    for (int i = 1; i <= n; ++i)
-    {
+i128 hungarian() {
+    lu.assign(n + 1, 0);
+    lv.assign(m + 1, 0);
+    dis.assign(m + 1, INF);
+    p.assign(m + 1, 0);
+    way.assign(m + 1, 0);
+    vis.assign(m + 1, 0);
+    match.assign(n + 1, 0);
+    ans = 0;
+    for (int i = 1; i <= n; ++i) {
         p[0] = i;
-
-        int j0 = 0;
-        vector<ll> minv(m + 1, INF);
-        vector<char> used(m + 1);
-
-        do
-        {
-            used[j0] = 1;
-
-            int i0 = p[j0], j1 = 0;
-            ll delta = INF;
-
-            for (int j = 1; j <= m; ++j)
-            {
-                if (used[j]) continue;
-
-                ll cur = a[i0 - 1][j - 1] - u[i0] - v[j];
-
-                if (cur < minv[j])
-                {
-                    minv[j] = cur;
-                    way[j] = j0;
-                }
-
-                if (minv[j] < delta)
-                {
-                    delta = minv[j];
-                    j1 = j;
+        int j = 0;
+        fill(dis.begin(), dis.end(), INF);
+        fill(vis.begin(), vis.end(), 0);
+        do {
+            vis[j] = 1;
+            int u = p[j], k = 0;
+            i128 d = INF;
+            for (int v = 1; v <= m; ++v) {
+                if (!vis[v]) {
+                    i128 c = (i128)a[u][v] - lu[u] - lv[v];
+                    if (c < dis[v]) {
+                        dis[v] = c;
+                        way[v] = j;
+                    }
+                    if (dis[v] < d) {
+                        d = dis[v];
+                        k = v;
+                    }
                 }
             }
-
-            for (int j = 0; j <= m; ++j)
-            {
-                if (used[j])
-                {
-                    u[p[j]] += delta;
-                    v[j] -= delta;
-                }
-                else
-                {
-                    minv[j] -= delta;
+            for (int v = 0; v <= m; ++v) {
+                if (vis[v]) {
+                    lu[p[v]] += d;
+                    lv[v] -= d;
+                } else {
+                    dis[v] -= d;
                 }
             }
-
-            j0 = j1;
-        } while (p[j0] != 0);
-
-        do
-        {
-            int j1 = way[j0];
-            p[j0] = p[j1];
-            j0 = j1;
-        } while (j0);
+            j = k;
+        } while (p[j] != 0);
+        do {
+            int k = way[j];
+            p[j] = p[k];
+            j = k;
+        } while (j != 0);
     }
-
-    vector<int> match(n, -1);
-
-    for (int j = 1; j <= m; ++j)
-        if (p[j])
-            match[p[j] - 1] = j - 1;
-
-    return {-v[0], match};
+    for (int v = 1; v <= m; ++v) {
+        if (p[v] != 0) {
+            match[p[v]] = v;
+        }
+    }
+    for (int u = 1; u <= n; ++u) {
+        ans += a[u][match[u]];
+    }
+    return ans;
 }

@@ -2,128 +2,70 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include "polygon.hpp"
-#include "convex_hull.hpp"
-inline PointInPolygon point_in_convex_polygon(const vector<PointI> &p,
-                                              PointI q)
-{
-    int n = (int)p.size();
+struct ConvexPolygon {
+    using P = pair<long long, long long>;
+    vector<P> p;
 
-    if (n == 0)
-    {
-        return PointInPolygon::OUT;
+    __int128 cross(P a, P b, P c) {
+        return ((__int128)b.first - a.first) * ((__int128)c.second - a.second)
+             - ((__int128)b.second - a.second) * ((__int128)c.first - a.first);
     }
 
-    if (n == 1)
-    {
-        return q == p[0] ? PointInPolygon::ON : PointInPolygon::OUT;
+    bool on(P a, P b, P q) {
+        return cross(a, b, q) == 0 && min(a, b) <= q && q <= max(a, b);
     }
 
-    if (n == 2)
-    {
-        return on_segment(q, SegmentI{p[0], p[1]}) ? PointInPolygon::ON
-                                                   : PointInPolygon::OUT;
-    }
-
-    // convex_hull(..., true) 的全共线输出
-    if (sgn(polygon_area2(p)) == 0)
-    {
-        return on_segment(q, SegmentI{p.front(), p.back()})
-                   ? PointInPolygon::ON
-                   : PointInPolygon::OUT;
-    }
-
-    // 找首射线上离 p[0] 最远的边界点
-    int lo = 1, hi = n - 1;
-
-    while (lo < hi)
-    {
-        int mid = (lo + hi + 1) / 2;
-
-        if (orient(p[0], p[1], p[mid]) == 0)
-        {
-            lo = mid;
+    ConvexPolygon(vector<P> a) : p(1) {
+        a.erase(unique(a.begin() + 1, a.end()), a.end());
+        if (a.size() > 2 && a[1] == a.back()) {
+            a.pop_back();
         }
-        else
-        {
-            hi = mid - 1;
+        int n = (int)a.size() - 1;
+        for (int i = 1; i <= n; i++) {
+            if (cross(a[(i + n - 2) % n + 1], a[i], a[i % n + 1]) != 0) {
+                p.push_back(a[i]);
+            }
+        }
+        if (p.size() == 1 && n > 0) {
+            auto [l, r] = minmax_element(a.begin() + 1, a.end());
+            p.push_back(*l);
+            if (*l != *r) {
+                p.push_back(*r);
+            }
         }
     }
 
-    int L = lo;
-
-    // 找尾射线上离 p[0] 最远的边界点
-    lo = 1;
-    hi = n - 1;
-
-    while (lo < hi)
-    {
-        int mid = (lo + hi) / 2;
-
-        if (orient(p[0], p[n - 1], p[mid]) == 0)
-        {
-            hi = mid;
+    int query(P q) {
+        int n = (int)p.size() - 1;
+        if (n <= 2) {
+            return (n > 0 && on(p[1], p[n], q)) - 1;
         }
-        else
-        {
-            lo = mid + 1;
+        if (on(p[1], p[2], q) || on(p[1], p[n], q)) {
+            return 0;
         }
-    }
-
-    int R = lo;
-
-    int a = orient(p[0], p[L], q);
-    int b = orient(p[0], p[R], q);
-
-    if (a < 0 || b > 0)
-    {
-        return PointInPolygon::OUT;
-    }
-
-    if (a == 0)
-    {
-        return on_segment(q, SegmentI{p[0], p[L]}) ? PointInPolygon::ON
-                                                   : PointInPolygon::OUT;
-    }
-
-    if (b == 0)
-    {
-        return on_segment(q, SegmentI{p[0], p[R]}) ? PointInPolygon::ON
-                                                   : PointInPolygon::OUT;
-    }
-
-    int l = L, r = R;
-
-    while (r - l > 1)
-    {
-        int mid = (l + r) / 2;
-
-        if (orient(p[0], p[mid], q) >= 0)
-        {
-            l = mid;
+        if (cross(p[1], p[2], q) <= 0 || cross(p[1], p[n], q) >= 0) {
+            return -1;
         }
-        else
-        {
-            r = mid;
+        int l = 2, r = n;
+        while (l + 1 < r) {
+            int m = l + (r - l) / 2;
+            if (cross(p[1], p[m], q) >= 0) {
+                l = m;
+            } else {
+                r = m;
+            }
         }
+        __int128 c = cross(p[l], p[r], q);
+        return (c > 0) - (c < 0);
     }
-
-    int o = orient(p[l], p[l + 1], q);
-
-    if (o < 0)
-    {
-        return PointInPolygon::OUT;
-    }
-
-    if (o == 0)
-    {
-        return on_segment(q, SegmentI{p[l], p[l + 1]})
-                   ? PointInPolygon::ON
-                   : PointInPolygon::OUT;
-    }
-
-    return PointInPolygon::IN;
-}
+};

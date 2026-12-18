@@ -2,186 +2,71 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct Tag
-{
-    ll add = 0;
+struct PST {
+    using Info = long long;
+    using Tag = long long;
+    vector<tuple<int, int, Info, Tag>> tr;
 
-    Tag()
-    {
+    PST() : tr(1) {}
+
+    Info apply(Info v, Tag t, int len) const {
+        return v + t * len;
     }
 
-    Tag(ll x)
-    {
-        add = x;
-    }
-
-    bool empty() const
-    {
-        return add == 0;
-    }
-
-    void apply(const Tag &tag)
-    {
-        add += tag.add;
-    }
-};
-
-struct Info
-{
-    ll sum = 0;
-
-    Info()
-    {
-    }
-
-    Info(ll x)
-    {
-        sum = x;
-    }
-
-    void apply(const Tag &tag, int l, int r)
-    {
-        sum += tag.add * (r - l + 1);
-    }
-
-    friend Info operator+(const Info &a, const Info &b)
-    {
-        return Info(a.sum + b.sum);
-    }
-};
-
-struct PST
-{
-    struct Node
-    {
-        int lc = 0;
-        int rc = 0;
-        Info info;
-        Tag tag;
-    };
-
-    vector<Node> tr;
-
-    PST()
-    {
-        init();
-    }
-
-    void init()
-    {
-        tr.assign(1, {});
-    }
-
-    int clone(int p)
-    {
-        tr.push_back(tr[p]);
+    int node(int ls, int rs, Info v, Tag t = {}) {
+        tr.emplace_back(ls, rs, v, t);
         return (int)tr.size() - 1;
     }
 
-    void pull(int p)
-    {
-        tr[p].info = tr[tr[p].lc].info + tr[tr[p].rc].info;
+    int pull(int ls, int rs) {
+        return node(ls, rs, get<2>(tr[ls]) + get<2>(tr[rs]));
     }
 
-    void apply(int p, int l, int r, const Tag &tag)
-    {
-        tr[p].info.apply(tag, l, r);
-        tr[p].tag.apply(tag);
+    int build(const vector<Info> &a, int l, int r) {
+        if (l == r) {
+            return node(0, 0, a[l]);
+        }
+        int m = l + (r - l) / 2;
+        return pull(build(a, l, m), build(a, m + 1, r));
     }
 
-    void push(int p, int l, int r)
-    {
-        if (l == r || tr[p].tag.empty())
-        {
-            return;
+    int modify(int u, int l, int r, int L, int R, Tag d, Tag up = {}) {
+        auto [ls, rs, v, t] = tr[u];
+        if (L <= l && r <= R) {
+            up = up + d;
+        } else if (L <= r && l <= R) {
+            up = t + up;
+            int m = l + (r - l) / 2;
+            ls = modify(ls, l, m, L, R, d, up);
+            rs = modify(rs, m + 1, r, L, R, d, up);
+            return pull(ls, rs);
         }
-
-        int mid = (l + r) >> 1;
-
-        tr[p].lc = clone(tr[p].lc);
-        tr[p].rc = clone(tr[p].rc);
-
-        apply(tr[p].lc, l, mid, tr[p].tag);
-        apply(tr[p].rc, mid + 1, r, tr[p].tag);
-
-        tr[p].tag = {};
+        if (up == Tag{}) {
+            return u;
+        }
+        return node(ls, rs, apply(v, up, r - l + 1), t + up);
     }
 
-    int build(const vector<Info> &a, int l, int r)
-    {
-        int p = clone(0);
-
-        if (l == r)
-        {
-            tr[p].info = a[l];
-            return p;
+    Info query(int u, int l, int r, int L, int R, Tag up = {}) const {
+        if (r < L || R < l) {
+            return {};
         }
-
-        int mid = (l + r) >> 1;
-        tr[p].lc = build(a, l, mid);
-        tr[p].rc = build(a, mid + 1, r);
-        pull(p);
-
-        return p;
-    }
-
-    int modify(int pre, int l, int r, int L, int R, const Tag &tag)
-    {
-        int cur = clone(pre);
-
-        if (L <= l && r <= R)
-        {
-            apply(cur, l, r, tag);
-            return cur;
+        auto [ls, rs, v, t] = tr[u];
+        if (L <= l && r <= R) {
+            return apply(v, up, r - l + 1);
         }
-
-        push(cur, l, r);
-
-        int mid = (l + r) >> 1;
-
-        if (L <= mid)
-        {
-            tr[cur].lc = modify(tr[cur].lc, l, mid, L, R, tag);
-        }
-
-        if (R > mid)
-        {
-            tr[cur].rc = modify(tr[cur].rc, mid + 1, r, L, R, tag);
-        }
-
-        pull(cur);
-
-        return cur;
-    }
-
-    Info query(int p, int l, int r, int L, int R, Tag tag = {}) const
-    {
-        if (L <= l && r <= R)
-        {
-            Info res = tr[p].info;
-            res.apply(tag, l, r);
-            return res;
-        }
-
-        Tag nxt = tr[p].tag;
-        nxt.apply(tag);
-
-        int mid = (l + r) >> 1;
-        Info ans;
-
-        if (L <= mid)
-        {
-            ans = ans + query(tr[p].lc, l, mid, L, R, nxt);
-        }
-
-        if (R > mid)
-        {
-            ans = ans + query(tr[p].rc, mid + 1, r, L, R, nxt);
-        }
-
-        return ans;
+        up = t + up;
+        int m = l + (r - l) / 2;
+        return query(ls, l, m, L, R, up) + query(rs, m + 1, r, L, R, up);
     }
 };

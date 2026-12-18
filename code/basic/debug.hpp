@@ -1,5 +1,15 @@
 #pragma once
-#include <iostream>
+#include <bits/stdc++.h>
+using namespace std;
+#ifndef ll
+using ll = long long;
+#endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#undef debug
-#define debug(x) (std::cerr << #x << ": " << (x) << '\n')
+#define debug(x) (std::cerr << #x ": " << (x) << '\n')

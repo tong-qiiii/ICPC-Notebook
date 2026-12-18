@@ -2,93 +2,58 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include "poly_core.hpp"
-namespace poly998
-{
-inline vector<int> chirp_z(const Poly &f, int q, int m)
-{
-    if (m <= 0)
-    {
-        return {};
+Poly f;
+ll q;
+int m;
+vector<int> x, y, h, ans;
+
+vector<int> chirp_z() {
+    int n = f.size(), r = Poly::norm(q);
+    x.clear();
+    y.clear();
+    h.clear();
+    ans.assign(max(0, m) + 1, 0);
+    if (m <= 0 || !n) {
+        return ans;
     }
-
-    vector<int> ans(m);
-
-    if (f.empty())
-    {
+    if (r == 0 || r == 1) {
+        int s = 0;
+        for (int i = 1; i <= n; i++) {
+            s = Poly::norm((ll)s + f[i]);
+        }
+        fill(ans.begin() + 1, ans.end(), s);
+        if (!r) {
+            fill(ans.begin() + 2, ans.end(), f[1]);
+        }
         return ans;
     }
 
-    q = norm(q);
-
-    if (q == 0)
-    {
-        int sum = 0;
-
-        for (int x : f.a)
-        {
-            sum += x;
-            if (sum >= MOD)
-            {
-                sum -= MOD;
-            }
-        }
-
-        ans[0] = sum;
-
-        for (int i = 1; i < m; ++i)
-        {
-            ans[i] = f[0];
-        }
-
-        return ans;
+    assert(2LL * n + m - 2 <= (1 << 23));
+    y.resize(n + m);
+    ll a = 1, b = 1;
+    for (int i = 1; i < (int)y.size(); i++) {
+        y[i] = a;
+        a = a * b % Poly::mod;
+        b = b * r % Poly::mod;
     }
-
-    int n = f.size();
-    int lim = n + m - 1;
-    int iq = invmod(q);
-
-    vector<int> pos(lim);
-    vector<int> neg(max(n, m));
-
-    long long cur = 1, pw = 1;
-
-    // pos[i] = q^(i(i-1)/2)
-    for (int i = 0; i < lim; ++i)
-    {
-        pos[i] = (int)cur;
-        cur = cur * pw % MOD;
-        pw = pw * q % MOD;
+    h = Poly::batch(y);
+    x.assign(n + 1, 0);
+    for (int i = 1; i <= n; i++) {
+        x[n - i + 1] = (ll)f[i] * h[i] % Poly::mod;
     }
-
-    cur = 1;
-    pw = 1;
-
-    // neg[i] = q^(-i(i-1)/2)
-    for (int i = 0; i < (int)neg.size(); ++i)
-    {
-        neg[i] = (int)cur;
-        cur = cur * pw % MOD;
-        pw = pw * iq % MOD;
+    x = Poly::convolution(x, y);
+    for (int i = 1; i <= m; i++) {
+        ans[i] = (ll)x[n + i - 1] * h[i] % Poly::mod;
     }
-
-    vector<int> a(n);
-
-    for (int i = 0; i < n; ++i)
-    {
-        a[n - 1 - i] = (int)(1LL * f.a[i] * neg[i] % MOD);
-    }
-
-    vector<int> c = convolution(a, pos);
-
-    for (int k = 0; k < m; ++k)
-    {
-        ans[k] = (int)(1LL * c[n - 1 + k] * neg[k] % MOD);
-    }
-
     return ans;
 }
-} // namespace poly998

@@ -2,174 +2,73 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct LiChao
-{
+struct LiChao {
+    using ll = long long;
+    using i128 = __int128;
+    ll L, R;
+    vector<array<int, 3>> tr;
+    vector<array<ll, 4>> a;
 
-    using i128 = __int128_t;
+    LiChao(ll l, ll r) : L(l), R(r), tr(2), a(1, {0, LLONG_MIN}) {}
 
-    static constexpr ll NEG_INF = std::numeric_limits<ll>::lowest();
+    i128 f(int i, ll x) const {
+        return (i128)a[i][0] * x + a[i][1];
+    }
 
-    struct Line
-    {
-        ll k = 0;
-        ll b = NEG_INF;
-
-        i128 eval(ll x) const
-        {
-            return (i128)k * x + b;
+    int ins(int u, ll l, ll r, int i) {
+        if (!u) {
+            u = tr.size();
+            tr.push_back({});
         }
-    };
-
-    struct Node
-    {
-        int lc = 0;
-        int rc = 0;
-        Line line;
-    };
-
-    ll L = 0, R = -1;
-    std::vector<Node> tr;
-
-    LiChao() = default;
-
-    LiChao(ll l, ll r)
-    {
-        init(l, r);
-    }
-
-    void init(ll l, ll r)
-    {
-        L = l;
-        R = r;
-        tr.assign(2, Node{});
-    }
-
-    void add_line(ll k, ll b)
-    {
-        insert_line(1, L, R, Line{k, b});
-    }
-
-    void add_seg(ll k, ll b, ll ql, ll qr)
-    {
-        ql = std::max(ql, L);
-        qr = std::min(qr, R);
-        if (ql > qr)
-        {
-            return;
-        }
-
-        insert_seg(1, L, R, ql, qr, Line{k, b});
-    }
-
-    ll query(ll x) const
-    {
-        return (ll)query_impl(1, L, R, x);
-    }
-
-  private:
-    static ll midpoint(ll l, ll r)
-    {
-        return l + (ll)(((i128)r - l) / 2);
-    }
-
-    int new_node()
-    {
-        tr.push_back(Node{});
-        return (int)tr.size() - 1;
-    }
-
-    void insert_line(int p, ll l, ll r, Line line)
-    {
-        ll mid = midpoint(l, r);
-
-        bool lef = line.eval(l) > tr[p].line.eval(l);
-        bool mid_better = line.eval(mid) > tr[p].line.eval(mid);
-
-        if (mid_better)
-        {
-            std::swap(line, tr[p].line);
-        }
-
-        if (l == r)
-        {
-            return;
-        }
-
-        if (lef != mid_better)
-        {
-            if (!tr[p].lc)
-            {
-                int q = new_node();
-                tr[p].lc = q;
+        auto [id, ls, rs] = tr[u];
+        auto [k, b, x, y] = a[i];
+        ll m = l + ((i128)r - l) / 2;
+        bool left = x <= m, right = y > m;
+        if (x <= l && r <= y) {
+            if (!id || f(i, m) > f(id, m)) {
+                swap(i, id);
             }
-            insert_line(tr[p].lc, l, mid, line);
+            left = i && f(i, l) > f(id, l);
+            right = i && f(i, r) > f(id, r);
         }
-        else
-        {
-            if (!tr[p].rc)
-            {
-                int q = new_node();
-                tr[p].rc = q;
-            }
-            insert_line(tr[p].rc, mid + 1, r, line);
+        if (left) {
+            ls = ins(ls, l, m, i);
+        }
+        if (right) {
+            rs = ins(rs, m + 1, r, i);
+        }
+        tr[u] = {id, ls, rs};
+        return u;
+    }
+
+    void add(ll k, ll b, ll x = LLONG_MIN, ll y = LLONG_MAX) {
+        if (x <= y && x <= R && L <= y) {
+            a.push_back({k, b, x, y});
+            ins(1, L, R, a.size() - 1);
         }
     }
 
-    void insert_seg(int p, ll l, ll r, ll ql, ll qr, Line line)
-    {
-        if (ql <= l && r <= qr)
-        {
-            insert_line(p, l, r, line);
-            return;
+    i128 get(int u, ll l, ll r, ll x) const {
+        if (!u) {
+            return LLONG_MIN;
         }
-
-        ll mid = midpoint(l, r);
-
-        if (ql <= mid)
-        {
-            if (!tr[p].lc)
-            {
-                int q = new_node();
-                tr[p].lc = q;
-            }
-            insert_seg(tr[p].lc, l, mid, ql, qr, line);
-        }
-
-        if (qr > mid)
-        {
-            if (!tr[p].rc)
-            {
-                int q = new_node();
-                tr[p].rc = q;
-            }
-            insert_seg(tr[p].rc, mid + 1, r, ql, qr, line);
-        }
+        auto [id, ls, rs] = tr[u];
+        ll m = l + ((i128)r - l) / 2;
+        i128 ans = x <= m ? get(ls, l, m, x) : get(rs, m + 1, r, x);
+        return max(ans, f(id, x));
     }
 
-    i128 query_impl(int p, ll l, ll r, ll x) const
-    {
-        if (!p)
-        {
-            return (i128)NEG_INF;
-        }
-
-        i128 res = tr[p].line.eval(x);
-
-        if (l == r)
-        {
-            return res;
-        }
-
-        ll mid = midpoint(l, r);
-
-        if (x <= mid)
-        {
-            return std::max(res, query_impl(tr[p].lc, l, mid, x));
-        }
-
-        return std::max(res, query_impl(tr[p].rc, mid + 1, r, x));
+    ll query(ll x) const {
+        return get(1, L, R, x);
     }
 };

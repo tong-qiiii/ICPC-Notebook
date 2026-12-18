@@ -1,24 +1,31 @@
 #pragma once
-#include <cstdint>
-#include <cstdlib>
-#include <iostream>
-#include <string>
+#include <bits/stdc++.h>
+using namespace std;
+#ifndef ll
+using ll = long long;
+#endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-inline bool stress(const std::string& gen = "./gen", const std::string& sol = "./sol",
-                   const std::string& brute = "./brute",
-                   std::uint64_t rounds = 0)
-{
-    for (std::uint64_t t = 1;; t++)
-    {
-        if (std::system((gen + " " + std::to_string(t) + " > data.in").c_str()) ||
-            std::system((sol + " < data.in > sol.out").c_str()) ||
-            std::system((brute + " < data.in > brute.out").c_str()) ||
-            std::system("diff -bB sol.out brute.out"))
-        {
-            std::cerr << "FAIL seed=" << t << '\n';
+string gen = "./gen", sol = "./sol", brute = "./brute";
+
+bool stress(ull n = 0) {
+    ull i = 0;
+    do {
+        ++i;
+        string cmd = "( " + gen + " " + to_string(i) + " > data.in ) && "
+                   + "( " + sol + " < data.in > sol.out ) && "
+                   + "( " + brute + " < data.in > brute.out ) && diff -bB sol.out brute.out";
+        if (system(cmd.c_str())) {
+            cerr << "FAIL seed=" << i << '\n';
             return false;
         }
-        std::cerr << "AC " << t << '\n';
-        if (rounds && t == rounds) return true;
-    }
+        cerr << "AC " << i << '\n';
+    } while (!n || i < n);
+    return true;
 }

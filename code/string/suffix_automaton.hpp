@@ -2,226 +2,121 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct SAM
-{
-    static constexpr int A = 26;
+struct SAM {
+    int last;
+    long long ans;
+    vector<array<int, 26>> ch;
+    vector<int> len, link, cnt, occ;
 
-    struct Node
-    {
-        array<int, A> nxt;
-        int len = 0;
-        int link = -1;
-
-        // cnt: endpos 初始贡献；occ: calc_occ() 后的出现次数
-        long long cnt = 0, occ = 0;
-
-        Node()
-        {
-            nxt.fill(-1);
-        }
-    };
-
-    vector<Node> st;
-    int last = 0;
-
-    SAM(int n = 0)
-    {
-        st.reserve(2 * n + 5);
-        init();
-    }
-
-    void init()
-    {
-        st.clear();
-        st.emplace_back();
-        last = 0;
-    }
-
-    void extend(char ch)
-    {
-        int c = ch - 'a';
-
-        int cur = (int)st.size();
-        st.emplace_back();
-
-        st[cur].len = st[last].len + 1;
-        st[cur].cnt = 1;
-
-        int p = last;
-
-        while (p != -1 && st[p].nxt[c] == -1)
-        {
-            st[p].nxt[c] = cur;
-            p = st[p].link;
-        }
-
-        if (p == -1)
-        {
-            st[cur].link = 0;
-        }
-        else
-        {
-            int q = st[p].nxt[c];
-
-            if (st[p].len + 1 == st[q].len)
-            {
-                st[cur].link = q;
-            }
-            else
-            {
-                int clone = (int)st.size();
-                st.push_back(st[q]);
-
-                st[clone].len = st[p].len + 1;
-                st[clone].cnt = 0;
-                st[clone].occ = 0;
-
-                while (p != -1 && st[p].nxt[c] == q)
-                {
-                    st[p].nxt[c] = clone;
-                    p = st[p].link;
-                }
-
-                st[q].link = st[cur].link = clone;
-            }
-        }
-
-        last = cur;
-    }
-
-    void build(const string &s)
-    {
-        init();
-        st.reserve(2 * s.size() + 5);
-
-        for (char c : s)
-        {
+    SAM(const string &s = "")
+        : last(1), ans(0), ch(2), len(2), link(2), cnt(2), occ(2) {
+        for (char c : s) {
             extend(c);
         }
     }
 
-    void calc_occ()
-    {
-        int mx = 0;
+    int node(int u, int k, int c) {
+        ch.push_back(ch[u]);
+        len.push_back(k);
+        link.push_back(link[u]);
+        cnt.push_back(c);
+        return (int)ch.size() - 1;
+    }
 
-        for (auto &x : st)
-        {
-            x.occ = x.cnt;
-            mx = max(mx, x.len);
+    void extend(char c) {
+        int x = c - 'a', u = last, v = node(0, len[last] + 1, 1);
+        last = v;
+        while (u && !ch[u][x]) {
+            ch[u][x] = v;
+            u = link[u];
         }
-
-        vector<int> cnt(mx + 1);
-        vector<int> ord(st.size());
-
-        for (auto &x : st)
-        {
-            ++cnt[x.len];
+        int q = 1;
+        if (u) {
+            q = ch[u][x];
+            if (len[u] + 1 != len[q]) {
+                int p = node(q, len[u] + 1, 0);
+                while (u && ch[u][x] == q) {
+                    ch[u][x] = p;
+                    u = link[u];
+                }
+                link[q] = p;
+                q = p;
+            }
         }
+        link[v] = q;
+        ans += len[v] - len[q];
+    }
 
-        for (int i = 1; i <= mx; ++i)
-        {
-            cnt[i] += cnt[i - 1];
+    void calc_occ() {
+        occ = cnt;
+        vector<int> c(len[last] + 1), q(ch.size());
+        for (int u = 1; u < (int)ch.size(); u++) {
+            c[len[u]]++;
         }
-
-        for (int u = (int)st.size() - 1; u >= 0; --u)
-        {
-            ord[--cnt[st[u].len]] = u;
+        for (int i = 1; i < (int)c.size(); i++) {
+            c[i] += c[i - 1];
         }
-
-        for (int i = (int)ord.size() - 1; i > 0; --i)
-        {
-            int u = ord[i];
-            st[st[u].link].occ += st[u].occ;
+        for (int u = 1; u < (int)ch.size(); u++) {
+            q[c[len[u]]--] = u;
+        }
+        for (int i = (int)q.size() - 1; i > 1; i--) {
+            int u = q[i];
+            occ[link[u]] += occ[u];
         }
     }
 
-    long long distinct() const
-    {
-        long long ans = 0;
-
-        for (int u = 1; u < (int)st.size(); ++u)
-        {
-            ans += st[u].len - st[st[u].link].len;
-        }
-
+    long long distinct() const {
         return ans;
     }
 
-    bool contains(const string &t) const
-    {
-        int u = 0;
-
-        for (char ch : t)
-        {
-            int c = ch - 'a';
-
-            if (st[u].nxt[c] == -1)
-            {
-                return false;
+    int find(const string &s) const {
+        int u = 1;
+        for (char c : s) {
+            u = ch[u][c - 'a'];
+            if (!u) {
+                break;
             }
-
-            u = st[u].nxt[c];
         }
-
-        return true;
+        return u;
     }
 
-    long long count(const string &t) const
-    {
-        if (t.empty())
-        {
-            return (long long)st[last].len + 1;
-        }
-        int u = 0;
-
-        for (char ch : t)
-        {
-            int c = ch - 'a';
-
-            if (st[u].nxt[c] == -1)
-            {
-                return 0;
-            }
-
-            u = st[u].nxt[c];
-        }
-
-        return st[u].occ;
+    bool contains(const string &s) const {
+        return find(s) != 0;
     }
 
-    int lcs_substr(const string &t) const
-    {
-        int u = 0;
-        int len = 0;
-        int ans = 0;
-
-        for (char ch : t)
-        {
-            int c = ch - 'a';
-
-            while (u && st[u].nxt[c] == -1)
-            {
-                u = st[u].link;
-                len = st[u].len;
-            }
-
-            if (st[u].nxt[c] != -1)
-            {
-                u = st[u].nxt[c];
-                ++len;
-            }
-            else
-            {
-                u = 0;
-                len = 0;
-            }
-
-            ans = max(ans, len);
+    int count(const string &s) const {
+        if (s.empty()) {
+            return len[last] + 1;
         }
+        return occ[find(s)];
+    }
 
+    int lcs_substr(const string &s) const {
+        int u = 1, k = 0, ans = 0;
+        for (char c : s) {
+            int x = c - 'a';
+            while (u != 1 && !ch[u][x]) {
+                u = link[u];
+                k = len[u];
+            }
+            if (ch[u][x]) {
+                u = ch[u][x];
+                k++;
+            } else {
+                k = 0;
+            }
+            ans = max(ans, k);
+        }
         return ans;
     }
 };

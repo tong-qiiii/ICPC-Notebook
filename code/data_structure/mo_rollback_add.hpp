@@ -2,103 +2,55 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct Query
-{
-    int l, r, id;
-};
+struct MoRollbackAdd {
+    vector<int> ans;
 
-template <class AddRight, class AddLeft, class Undo, class Clear>
-vector<ll> mo_rollback_add(int n, vector<Query> q, ll &now,
-                           AddRight add_right, AddLeft add_left,
-                           Undo rollback_left, Clear clear)
-{
-    int m = (int)q.size();
-    int B = max(1, n / max(1, (int)sqrt(m)));
-
-    sort(q.begin(), q.end(),
-         [&](const Query &A, const Query &B_)
-         {
-             int ba = (A.l - 1) / B;
-             int bb = (B_.l - 1) / B;
-
-             if (ba != bb)
-             {
-                 return ba < bb;
-             }
-
-             return A.r < B_.r;
-         });
-
-    // 永久右扩，不需要记录回滚信息
-
-    // 临时左扩，需要支持回滚
-
-    vector<ll> ans(m);
-
-    int last_block = -1;
-    int R = 0;
-
-    for (auto [l, r, id] : q)
-    {
-        int b = (l - 1) / B;
-        int block_r = min(n, (b + 1) * B);
-
-        if (b != last_block)
-        {
-            last_block = b;
-
-            clear();
-            R = block_r;
+    MoRollbackAdd(const vector<int> &a, const vector<pair<int, int>> &q)
+        : ans(q.size()) {
+        int n = (int)a.size() - 1, m = (int)q.size() - 1;
+        int B = max(1, int(n / sqrt(max(1, m))));
+        vector<vector<array<int, 3>>> ord((n + B - 1) / B + 1);
+        for (int i = 1; i <= m; i++) {
+            auto [l, r] = q[i];
+            ord[(l - 1) / B + 1].push_back({r, l, i});
         }
 
-        // 完全位于左端点块内：直接暴力
-        if (r <= block_r)
-        {
-            ll backup = now;
+        for (int b = 1; b < (int)ord.size(); b++) {
+            sort(ord[b].begin(), ord[b].end());
+            int end = b * B, R = end, now = 0;
+            vector<int> cnt(n + 1);
+            auto add_right = [&](int p) {
+                now = max(now, ++cnt[a[p]]);
+            };
+            auto add_left = add_right;
+            auto undo = [&](int p) {
+                cnt[a[p]]--;
+            };
 
-            for (int i = l; i <= r; ++i)
-            {
-                add_left(i);
+            for (auto [r, l, i] : ord[b]) {
+                while (R < r) {
+                    add_right(++R);
+                }
+                int old = now, x = min(end, r);
+                for (int p = x; p >= l; p--) {
+                    add_left(p);
+                }
+                ans[i] = now;
+                for (int p = l; p <= x; p++) {
+                    undo(p);
+                }
+                now = old;
             }
-
-            ans[id] = now;
-
-            for (int i = r; i >= l; --i)
-            {
-                rollback_left(i);
-            }
-
-            now = backup;
-            continue;
         }
-
-        // 右侧永久状态，只增不退
-        while (R < r)
-        {
-            add_right(++R);
-        }
-
-        ll backup = now;
-
-        // 左侧临时加入
-        for (int i = block_r; i >= l; --i)
-        {
-            add_left(i);
-        }
-
-        ans[id] = now;
-
-        // 严格逆序撤销左扩
-        for (int i = l; i <= block_r; ++i)
-        {
-            rollback_left(i);
-        }
-
-        now = backup;
     }
-
-    return ans;
-}
+};

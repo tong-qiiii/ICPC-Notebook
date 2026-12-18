@@ -1,25 +1,42 @@
 #pragma once
 #include <bits/stdc++.h>
 using namespace std;
-#ifndef db
-#define db double
+#ifndef ll
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-// 默认求谷底；两侧严格单调，可有最优值平台。
-template<class F, class Compare = less<>>
-db ternary_search_real(db l, db r, F f,
-    Compare cmp = {}, int iter = 100)
-{
-    assert(isfinite(l) && isfinite(r) && l <= r);
-    assert(isfinite(r - l) && iter > 0);
-    for (int i = 0; i < iter; i++)
-    {
+using db = double;
+
+db f(db x) {
+    return x * x;
+}
+
+bool better(db a, db b, bool mx) {
+    if (mx) {
+        return a > b;
+    }
+    return a < b;
+}
+
+db ts(db l, db r, bool mx = false, int it = 100) {
+    for (int i = 0; i < it; ++i) {
         db d = (r - l) / 3;
         db m1 = l + d, m2 = r - d;
-        if (m1 <= l || m2 >= r || m1 >= m2) break;
-        auto v1 = f(m1), v2 = f(m2);
-        if (cmp(v2, v1)) l = m1;
-        else r = m2;
+        if (m1 == l || m2 == r) {
+            break;
+        }
+        if (better(f(m2), f(m1), mx)) {
+            l = m1;
+        } else {
+            r = m2;
+        }
     }
     return l + (r - l) / 2;
 }

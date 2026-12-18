@@ -2,82 +2,62 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include "polygon.hpp"
-#include "convex_hull.hpp"
-struct DiameterResult
-{
-    PointI a, b;
-    i128 d2;
-};
+int n, u, v;
+vector<PointI> p;
+i128 d2;
 
-inline optional<DiameterResult> convex_diameter(const vector<PointI> &p)
-{
-    int n = (int)p.size();
+i128 area(int i, int k, int j) {
+    i128 s = cross(p[i], p[k], p[j]);
+    return max(s, -s);
+}
 
-    if (n == 0)
-    {
-        return nullopt;
+void upd(int i, int j) {
+    i128 d = dist2(p[i], p[j]);
+    if (d > d2) {
+        d2 = d;
+        u = i;
+        v = j;
     }
+}
 
-    if (n == 1)
-    {
-        return DiameterResult{p[0], p[0], 0};
+i128 diameter() {
+    n = max(0, (int)p.size() - 1);
+    u = v = 0;
+    d2 = -1;
+    if (!n) {
+        return d2;
     }
+    auto [l, r] = minmax_element(p.begin() + 1, p.end());
+    upd(l - p.begin(), r - p.begin());
 
-    if (n == 2)
-    {
-        return DiameterResult{p[0], p[1], dist2(p[0], p[1])};
-    }
-
-    // 额外容错：直接传入多个共线点
-    if (sgn(polygon_area2(p)) == 0)
-    {
-        auto [mn, mx] = minmax_element(p.begin(), p.end());
-
-        return DiameterResult{*mn, *mx, dist2(*mn, *mx)};
-    }
-
-    DiameterResult ans{p[0], p[0], 0};
-
-    auto update = [&](int i, int j)
-    {
-        i128 d = dist2(p[i], p[j]);
-
-        if (d > ans.d2)
-        {
-            ans = {p[i], p[j], d};
+    int j = 0;
+    for (int i = 1; i <= n; i++) {
+        int k = i % n + 1;
+        if (p[i] == p[k]) {
+            continue;
         }
-    };
-
-    auto area = [&](int i, int j) -> i128
-    { return abs128(cross(p[i], p[(i + 1) % n], p[j])); };
-
-    int j = 1;
-
-    for (int i = 0; i < n; ++i)
-    {
-        int ni = (i + 1) % n;
-
-        while (area(i, (j + 1) % n) > area(i, j))
-        {
-            j = (j + 1) % n;
+        if (!j) {
+            j = k;
         }
-
-        update(i, j);
-        update(ni, j);
-
-        // 平行支撑边：检查面积平台的另一个端点
-        int nj = (j + 1) % n;
-
-        if (area(i, nj) == area(i, j))
-        {
-            update(i, nj);
-            update(ni, nj);
+        while (j != i) {
+            upd(i, j);
+            upd(k, j);
+            int t = j % n + 1;
+            if (area(i, k, t) < area(i, k, j)) {
+                break;
+            }
+            j = t;
         }
     }
-
-    return ans;
+    return d2;
 }

@@ -1,24 +1,39 @@
 #pragma once
 #include <bits/stdc++.h>
 using namespace std;
-#ifndef db
-#define db double
+#ifndef ll
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-// check 从 false 变 true，右端点必须可行。
-template<class Check>
-db binary_search_real(db l, db r, Check check, int iter = 100)
-{
-    assert(isfinite(l) && isfinite(r) && l <= r);
-    assert(isfinite(r - l) && iter > 0);
-    if (check(l)) return l;
-    assert(check(r));
-    for (int i = 0; i < iter; i++)
-    {
-        db mid = l + (r - l) / 2;
-        if (mid <= l || mid >= r) break;
-        if (check(mid)) r = mid;
-        else l = mid;
+using db = double;
+
+db k = 2;
+
+bool check(db x) {
+    return x * x >= k;
+}
+
+db bs(db l, db r, int it = 100) {
+    if (check(l)) {
+        return l;
+    }
+    for (int i = 0; i < it; ++i) {
+        db m = l + (r - l) / 2;
+        if (m == l || m == r) {
+            break;
+        }
+        if (check(m)) {
+            r = m;
+        } else {
+            l = m;
+        }
     }
     return r;
 }

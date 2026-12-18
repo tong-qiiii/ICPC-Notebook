@@ -2,131 +2,88 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct SegMerge
-{
+struct SegMerge {
+    int m;
+    vector<int> root;
+    vector<array<int, 2>> ch;
+    vector<pair<long long, int>> mx;
 
-    struct Node
-    {
-        int lc = 0;
-        int rc = 0;
-        ll mx = 0;
-        int pos = 0;
-    };
+    SegMerge(int n, int m) : m(m), root(n + 1), ch(1), mx(1) {}
 
-    int V = 0;
-    std::vector<Node> tr;
-    std::vector<int> root;
-
-    SegMerge() = default;
-
-    SegMerge(int n, int V)
-    {
-        init(n, V);
+    int node() {
+        ch.push_back({});
+        mx.push_back({});
+        return ch.size() - 1;
     }
 
-    void init(int n, int V_)
-    {
-        V = V_;
-        tr.assign(1, Node{});
-        root.assign(n + 1, 0);
+    int pull(int u, int l, int r) {
+        ch[u] = {l, r};
+        mx[u] = max(mx[l], mx[r]);
+        return u;
     }
 
-    void add(int id, int pos, ll delta)
-    {
-        root[id] = add_impl(root[id], 1, V, pos, delta);
-    }
-
-    int merge(int x, int y)
-    {
-        return merge_impl(x, y, 1, V);
-    }
-
-  private:
-    int new_node()
-    {
-        tr.push_back(Node{});
-        return (int)tr.size() - 1;
-    }
-
-    void pull(int p)
-    {
-        int l = tr[p].lc;
-        int r = tr[p].rc;
-
-        if (!l)
-        {
-            tr[p].mx = tr[r].mx;
-            tr[p].pos = tr[r].pos;
+    int modify(int u, int l, int r, int p, long long d) {
+        if (!u) {
+            u = node();
         }
-        else if (!r)
-        {
-            tr[p].mx = tr[l].mx;
-            tr[p].pos = tr[l].pos;
+        if (l == r) {
+            mx[u] = max(make_pair(mx[u].first + d, -l), mx[0]);
+            return u;
         }
-        else if (tr[l].mx >= tr[r].mx)
-        {
-            tr[p].mx = tr[l].mx;
-            tr[p].pos = tr[l].pos;
-        }
-        else
-        {
-            tr[p].mx = tr[r].mx;
-            tr[p].pos = tr[r].pos;
-        }
-    }
-
-    int add_impl(int p, int l, int r, int pos, ll delta)
-    {
-        if (!p)
-        {
-            p = new_node();
-        }
-
-        if (l == r)
-        {
-            tr[p].mx += delta;
-            tr[p].pos = tr[p].mx ? l : 0;
-            return p;
-        }
-
         int mid = l + (r - l) / 2;
-
-        if (pos <= mid)
-        {
-            tr[p].lc = add_impl(tr[p].lc, l, mid, pos, delta);
+        if (p <= mid) {
+            return pull(u, modify(ch[u][0], l, mid, p, d), ch[u][1]);
         }
-        else
-        {
-            tr[p].rc = add_impl(tr[p].rc, mid + 1, r, pos, delta);
-        }
-
-        pull(p);
-        return p;
+        return pull(u, ch[u][0], modify(ch[u][1], mid + 1, r, p, d));
     }
 
-    int merge_impl(int x, int y, int l, int r)
-    {
-        if (!x || !y)
-        {
-            return x | y;
-        }
+    void add(int id, int p, long long d) {
+        root[id] = modify(root[id], 1, m, p, d);
+    }
 
-        if (l == r)
-        {
-            tr[x].mx += tr[y].mx;
-            tr[x].pos = tr[x].mx ? l : 0;
-            return x;
+    int merge(int u, int v, int l = 1, int r = -1) {
+        if (r == -1) {
+            r = m;
         }
-
+        if (!u || !v) {
+            return u + v;
+        }
+        if (l == r) {
+            mx[u].first += mx[v].first;
+            mx[u].second = min(mx[u].second, mx[v].second);
+            return u;
+        }
         int mid = l + (r - l) / 2;
+        return pull(u, merge(ch[u][0], ch[v][0], l, mid),
+                    merge(ch[u][1], ch[v][1], mid + 1, r));
+    }
 
-        tr[x].lc = merge_impl(tr[x].lc, tr[y].lc, l, mid);
-        tr[x].rc = merge_impl(tr[x].rc, tr[y].rc, mid + 1, r);
-
-        pull(x);
-        return x;
+    pair<int, int> split(int u, int ql, int qr, int l = 1, int r = -1) {
+        if (r == -1) {
+            r = m;
+        }
+        if (!u || qr < l || r < ql) {
+            return {u, 0};
+        }
+        if (ql <= l && r <= qr) {
+            return {0, u};
+        }
+        int mid = l + (r - l) / 2;
+        auto [a, b] = split(ch[u][0], ql, qr, l, mid);
+        auto [c, d] = split(ch[u][1], ql, qr, mid + 1, r);
+        if (!b && !d) {
+            return {pull(u, a, c), 0};
+        }
+        return {pull(u, a, c), pull(node(), b, d)};
     }
 };

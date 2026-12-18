@@ -2,169 +2,113 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
-#ifndef pll
-#define pll pair<long long, long long>
+#ifndef ull
+using ull = unsigned long long;
 #endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct MCMFPotential
-{
-    struct Edge
-    {
+struct MCMF {
+    struct Edge {
         int to, rev;
-        ll cap, cost;
+        long long cap;
+        __int128 cost;
     };
 
-    int n;
     vector<vector<Edge>> g;
-    vector<ll> dis, h;
-    vector<int> pre_v, pre_e;
-    vector<char> in;
+    vector<__int128> h, dis;
+    vector<int> pre, vis;
 
-    MCMFPotential(int n = 0)
-    {
-        init(n);
+    MCMF(int n = 0)
+        : g(n + 1, vector<Edge>(1)), h(n + 1), dis(n + 1), pre(n + 1), vis(n + 1) {}
+
+    int add(int u, int v, long long cap, long long cost) {
+        int i = g[u].size(), j = g[v].size() + (u == v);
+        g[u].push_back({v, j, cap, cost});
+        g[v].push_back({u, i, 0, -(__int128)cost});
+        return i;
     }
 
-    void init(int n_)
-    {
-        n = n_;
-        g.assign(n + 1, {});
-        dis.resize(n + 1);
-        h.resize(n + 1);
-        pre_v.resize(n + 1);
-        pre_e.resize(n + 1);
-        in.resize(n + 1);
-    }
-
-    void add(int u, int v, ll cap, ll cost)
-    {
-        int iu = g[u].size();
-        int iv = g[v].size();
-
-        if (u == v)
-            ++iv;
-
-        g[u].push_back({v, iv, cap, cost});
-        g[v].push_back({u, iu, 0, -cost});
-    }
-
-    void init_potential(int s)
-    {
-        const ll INF = 1LL << 60;
-
-        fill(h.begin(), h.end(), INF);
-        fill(in.begin(), in.end(), false);
-
+    void spfa(int s) {
+        fill(h.begin(), h.end(), (__int128)1 << 120);
         queue<int> q;
         h[s] = 0;
-        in[s] = true;
+        vis[s] = 1;
         q.push(s);
-
-        while (!q.empty())
-        {
+        while (!q.empty()) {
             int u = q.front();
             q.pop();
-            in[u] = false;
-
-            for (const auto& e : g[u])
-            {
-                if (e.cap > 0 && h[e.to] > h[u] + e.cost)
-                {
+            vis[u] = 0;
+            for (int i = 1; i < (int)g[u].size(); i++) {
+                Edge &e = g[u][i];
+                if (e.cap > 0 && h[e.to] > h[u] + e.cost) {
                     h[e.to] = h[u] + e.cost;
-
-                    if (!in[e.to])
-                    {
-                        in[e.to] = true;
+                    if (!vis[e.to]) {
+                        vis[e.to] = 1;
                         q.push(e.to);
                     }
                 }
             }
         }
-
-        for (int i = 1; i <= n; ++i)
-            if (h[i] == INF)
-                h[i] = 0;
     }
 
-    bool dijkstra(int s, int t)
-    {
-        const ll INF = 1LL << 60;
-
-        fill(dis.begin(), dis.end(), INF);
-
-        priority_queue<pair<ll, int>, vector<pair<ll, int>>, greater<pair<ll, int>>> pq;
-
+    bool dijkstra(int s, int t) {
+        fill(dis.begin(), dis.end(), (__int128)1 << 120);
+        using P = pair<__int128, int>;
+        priority_queue<P, vector<P>, greater<P>> q;
         dis[s] = 0;
-        pq.push({0, s});
-
-        while (!pq.empty())
-        {
-            auto [d, u] = pq.top();
-            pq.pop();
-
-            if (d != dis[u])
+        q.push({0, s});
+        while (!q.empty()) {
+            auto [d, u] = q.top();
+            q.pop();
+            if (d != dis[u]) {
                 continue;
-
-            for (int i = 0; i < (int)g[u].size(); ++i)
-            {
-                Edge& e = g[u][i];
-
-                if (e.cap == 0)
-                    continue;
-
-                ll nd = d + e.cost + h[u] - h[e.to];
-
-                if (dis[e.to] > nd)
-                {
-                    dis[e.to] = nd;
-                    pre_v[e.to] = u;
-                    pre_e[e.to] = i;
-                    pq.push({nd, e.to});
+            }
+            for (int i = 1; i < (int)g[u].size(); i++) {
+                Edge &e = g[u][i];
+                __int128 w = d + e.cost + h[u] - h[e.to];
+                if (e.cap > 0 && dis[e.to] > w) {
+                    dis[e.to] = w;
+                    pre[e.to] = e.rev;
+                    q.push({w, e.to});
                 }
             }
         }
-
-        if (dis[t] == INF)
-            return false;
-
-        for (int i = 1; i <= n; ++i)
-            if (dis[i] != INF)
-                h[i] += dis[i];
-
-        return true;
+        for (int u = 1; u < (int)g.size(); u++) {
+            if (dis[u] != ((__int128)1 << 120)) {
+                h[u] += dis[u];
+            }
+        }
+        return dis[t] != ((__int128)1 << 120);
     }
 
-    pll flow(int s, int t, ll lim = numeric_limits<ll>::max())
-    {
-        if (s == t)
-            return {0, 0};
-
-        ll maxflow = 0;
-        ll mincost = 0;
-
-        init_potential(s);
-
-        while (maxflow < lim && dijkstra(s, t))
-        {
-            ll f = lim - maxflow;
-
-            for (int v = t; v != s; v = pre_v[v])
-                f = min(f, g[pre_v[v]][pre_e[v]].cap);
-
-            for (int v = t; v != s; v = pre_v[v])
-            {
-                Edge& e = g[pre_v[v]][pre_e[v]];
-
-                e.cap -= f;
-                g[e.to][e.rev].cap += f;
-            }
-
-            maxflow += f;
-            mincost += f * (h[t] - h[s]);
+    long long aug(int u, int s, long long f) {
+        if (u == s) {
+            return f;
         }
+        Edge &e = g[u][pre[u]];
+        f = aug(e.to, s, min(f, g[e.to][e.rev].cap));
+        e.cap += f;
+        g[e.to][e.rev].cap -= f;
+        return f;
+    }
 
-        return {maxflow, mincost};
+    pair<long long, long long> flow(int s, int t, long long lim = LLONG_MAX) {
+        long long ans = 0;
+        __int128 cost = 0;
+        if (s == t || lim <= 0) {
+            return {0, 0};
+        }
+        spfa(s);
+        while (ans < lim && dijkstra(s, t)) {
+            long long f = aug(t, s, lim - ans);
+            ans += f;
+            cost += (__int128)f * (h[t] - h[s]);
+        }
+        return {ans, (long long)cost};
     }
 };

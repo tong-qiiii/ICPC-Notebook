@@ -2,52 +2,43 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include <bits/stdc++.h>
-using namespace std;
+int n;
+string s;
 
-inline int minRepresentation(const string &s)
-{
-    int n = s.size();
-    if (!n)
-    {
+int min_rotation() {
+    if (!n) {
         return 0;
     }
-
-    int i = 0, j = 1, k = 0;
-
-    while (i < n && j < n && k < n)
-    {
-        char a = s[(i + k) % n];
-        char b = s[(j + k) % n];
-
-        if (a == b)
-        {
-            ++k;
+    int i = 1, j = 2, k = 0;
+    while (i <= n && j <= n && k < n) {
+        unsigned char a = s[(i + k - 1) % n + 1];
+        unsigned char b = s[(j + k - 1) % n + 1];
+        if (a == b) {
+            k++;
             continue;
         }
-
-        if (a > b)
-        {
+        if (a > b) {
             i += k + 1;
-            if (i == j)
-            {
-                ++i;
+            if (i == j) {
+                i++;
             }
-        }
-        else
-        {
+        } else {
             j += k + 1;
-            if (i == j)
-            {
-                ++j;
+            if (i == j) {
+                j++;
             }
         }
-
         k = 0;
     }
-
     return min(i, j);
 }

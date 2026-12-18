@@ -1,376 +1,320 @@
 #pragma once
-#include "ntt.hpp"
+#include <bits/stdc++.h>
+using namespace std;
+#ifndef ll
+using ll = long long;
+#endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-namespace poly998
-{
-
-inline vector<int> fac{1}, ifac{1};
-
-inline void ensure_fact(int n)
-{
-    assert(0 <= n && n < MOD);
-    int old = (int)fac.size() - 1;
-    if (old >= n)
-    {
-        return;
-    }
-
-    fac.resize(n + 1);
-    for (int i = old + 1; i <= n; ++i)
-    {
-        fac[i] = (int)(1LL * fac[i - 1] * i % MOD);
-    }
-
-    ifac.resize(n + 1);
-    ifac[n] = invmod(fac[n]);
-    for (int i = n; i > old; --i)
-    {
-        ifac[i - 1] = (int)(1LL * ifac[i] * i % MOD);
-    }
-}
-
-inline vector<int> batch_inv(vector<int> a)
-{
-    int n = (int)a.size();
-    vector<int> pre(n + 1, 1), res(n);
-
-    for (int i = 0; i < n; ++i)
-    {
-        a[i] = norm(a[i]);
-        pre[i + 1] = pre[i];
-        if (a[i])
-        {
-            pre[i + 1] = (int)(1LL * pre[i + 1] * a[i] % MOD);
-        }
-    }
-
-    int suf = invmod(pre[n]);
-    for (int i = n - 1; i >= 0; --i)
-    {
-        if (!a[i])
-        {
-            continue;
-        }
-        res[i] = (int)(1LL * pre[i] * suf % MOD);
-        suf = (int)(1LL * suf * a[i] % MOD);
-    }
-
-    return res;
-}
-
-inline optional<int> mod_sqrt(int a)
-{
-    a = norm(a);
-    if (a == 0)
-    {
-        return 0;
-    }
-    if (qpow(a, (MOD - 1) / 2) != 1)
-    {
-        return nullopt;
-    }
-
-    int s = 0, q = MOD - 1;
-    while ((q & 1) == 0)
-    {
-        ++s;
-        q >>= 1;
-    }
-
-    int z = 2;
-    while (qpow(z, (MOD - 1) / 2) != MOD - 1)
-    {
-        ++z;
-    }
-
-    long long c = qpow(z, q);
-    long long x = qpow(a, (q + 1) / 2);
-    long long t = qpow(a, q);
-    int m = s;
-
-    while (t != 1)
-    {
-        int i = 1;
-        long long tt = t * t % MOD;
-
-        while (i < m && tt != 1)
-        {
-            tt = tt * tt % MOD;
-            ++i;
-        }
-
-        assert(i < m);
-
-        long long b = qpow(c, 1LL << (m - i - 1));
-        x = x * b % MOD;
-        t = t * b % MOD * b % MOD;
-        c = b * b % MOD;
-        m = i;
-    }
-
-    return (int)x;
-}
-
-struct Poly
-{
+struct Poly {
+    static constexpr int mod = 998244353;
     vector<int> a;
 
-    Poly() = default;
-    Poly(long long c)
-    {
-        c = norm(c);
-        if (c)
-        {
-            a = {(int)c};
+    static int norm(ll x) {
+        x %= mod;
+        if (x < 0) {
+            x += mod;
         }
-    }
-    Poly(initializer_list<int> v) : a(v)
-    {
-        for (int &x : a)
-        {
-            x = norm(x);
-        }
-        trim();
-    }
-    explicit Poly(vector<int> v) : a(move(v))
-    {
-        for (int &x : a)
-        {
-            x = norm(x);
-        }
-        trim();
+        return x;
     }
 
-    void trim()
-    {
-        while (!a.empty() && a.back() == 0)
-        {
-            a.pop_back();
-        }
-    }
-    void normalize()
-    {
-        trim();
+    Poly(vector<int> v = {0}) : a(std::move(v)) {
+        normalize();
     }
 
-    int size() const
-    {
-        return (int)a.size();
+    Poly(ll x) : Poly(vector<int>{0, norm(x)}) {}
+
+    int size() const {
+        return (int)a.size() - 1;
     }
-    bool empty() const
-    {
-        return a.empty();
-    }
-    int deg() const
-    {
+
+    int deg() const {
         return size() - 1;
     }
 
-    int operator[](int i) const
-    {
-        return 0 <= i && i < size() ? a[i] : 0;
+    bool empty() const {
+        return size() == 0;
     }
-    int &raw(int i)
-    {
+
+    int operator[](int i) const {
+        if (i < 1 || i > size()) {
+            return 0;
+        }
         return a[i];
     }
 
-    Poly mod_xk(int k) const
-    {
-        if (k <= 0 || empty())
-        {
-            return Poly();
-        }
-        if (k >= size())
-        {
-            return *this;
-        }
-        return Poly(vector<int>(a.begin(), a.begin() + k));
+    int &raw(int i) {
+        return a[i];
     }
-    Poly mul_xk(int k) const
-    {
-        assert(k >= 0);
-        if (empty())
-        {
-            return Poly();
-        }
 
-        vector<int> r(k);
-        r.insert(r.end(), a.begin(), a.end());
-        return Poly(move(r));
-    }
-    Poly div_xk(int k) const
-    {
-        if (k <= 0)
-        {
-            return *this;
+    void trim() {
+        while (a.size() > 1 && !a.back()) {
+            a.pop_back();
         }
-        if (k >= size())
-        {
-            return Poly();
-        }
-        return Poly(vector<int>(a.begin() + k, a.end()));
     }
-    Poly rev(int n = -1) const
-    {
-        if (n < 0)
-        {
+
+    void normalize() {
+        if (a.empty()) {
+            a.push_back(0);
+        }
+        a[0] = 0;
+        for (int i = 1; i <= size(); i++) {
+            a[i] = norm(a[i]);
+        }
+        trim();
+    }
+
+    Poly cut(int n) const {
+        vector<int> b = a;
+        b.resize(min(size(), max(0, n)) + 1);
+        return Poly(std::move(b));
+    }
+
+    Poly mul_xk(int k) const {
+        assert(k >= 0);
+        vector<int> b = a;
+        if (!empty()) {
+            b.insert(b.begin() + 1, k, 0);
+        }
+        return Poly(std::move(b));
+    }
+
+    Poly div_xk(int k) const {
+        assert(k >= 0);
+        vector<int> b(1);
+        if (k < size()) {
+            b.insert(b.end(), a.begin() + k + 1, a.end());
+        }
+        return Poly(std::move(b));
+    }
+
+    Poly rev(int n = -1) const {
+        if (n < 0) {
             n = size();
         }
-
-        vector<int> r = a;
-        r.resize(n);
-        reverse(r.begin(), r.end());
-
-        return Poly(move(r));
+        vector<int> b = a;
+        b.resize(n + 1);
+        reverse(b.begin() + 1, b.end());
+        return Poly(std::move(b));
     }
 
-    Poly deriv() const;
-    Poly integr() const;
-
-    Poly inv(int n) const;
-    Poly log(int n) const;
-    Poly exp(int n) const;
-    Poly pow(long long k, int n) const;
-    optional<Poly> sqrt(int n) const;
-
-    Poly sin(int n) const;
-    Poly cos(int n) const;
-    Poly tan(int n) const;
-    Poly asin(int n) const;
-    Poly atan(int n) const;
-
-    pair<Poly, Poly> divmod(const Poly &b) const;
-
-    vector<int> eval(const vector<int> &xs) const;
-    static optional<Poly> interpolate(const vector<int> &xs,
-                                      const vector<int> &ys);
-
-    Poly shift(long long c) const;
-
-    Poly compose_slow(const Poly &g, int n) const;
-    Poly compositional_inverse_slow(int n) const;
-
-    friend bool operator==(const Poly &x, const Poly &y)
-    {
-        return x.a == y.a;
-    }
-    friend bool operator!=(const Poly &x, const Poly &y)
-    {
-        return !(x == y);
+    bool operator==(const Poly &b) const {
+        return a == b.a;
     }
 
-    friend Poly operator+(const Poly &x, const Poly &y)
-    {
-        vector<int> r(max(x.size(), y.size()));
+    bool operator!=(const Poly &b) const {
+        return !(*this == b);
+    }
 
-        for (int i = 0; i < (int)r.size(); ++i)
-        {
-            int v = x[i] + y[i];
-            if (v >= MOD)
-            {
-                v -= MOD;
-            }
-            r[i] = v;
+    Poly operator-() const {
+        vector<int> b = a;
+        for (int i = 1; i <= size(); i++) {
+            b[i] = norm(-(ll)b[i]);
         }
-
-        return Poly(move(r));
+        return Poly(std::move(b));
     }
-    friend Poly operator-(const Poly &x, const Poly &y)
-    {
-        vector<int> r(max(x.size(), y.size()));
 
-        for (int i = 0; i < (int)r.size(); ++i)
-        {
-            int v = x[i] - y[i];
-            if (v < 0)
-            {
-                v += MOD;
-            }
-            r[i] = v;
+    Poly operator+(const Poly &b) const {
+        vector<int> c(max(size(), b.size()) + 1);
+        for (int i = 1; i < (int)c.size(); i++) {
+            c[i] = norm((ll)(*this)[i] + b[i]);
         }
-
-        return Poly(move(r));
+        return Poly(std::move(c));
     }
-    friend Poly operator-(const Poly &x)
-    {
-        vector<int> r = x.a;
 
-        for (int &v : r)
-        {
-            if (v)
-            {
-                v = MOD - v;
-            }
+    Poly operator-(const Poly &b) const {
+        return *this + (-b);
+    }
+
+    Poly operator*(ll k) const {
+        vector<int> b = a;
+        k = norm(k);
+        for (int i = 1; i <= size(); i++) {
+            b[i] = (ll)b[i] * k % mod;
         }
+        return Poly(std::move(b));
+    }
 
-        return Poly(move(r));
+    friend Poly operator*(ll k, const Poly &a) {
+        return a * k;
     }
-    friend Poly operator*(const Poly &x, const Poly &y)
-    {
-        return Poly(convolution(x.a, y.a));
-    }
-    friend Poly operator*(const Poly &x, long long k)
-    {
-        int c = norm(k);
-        if (c == 0 || x.empty())
-        {
-            return Poly();
-        }
 
-        vector<int> r = x.a;
-        for (int &v : r)
-        {
-            v = (int)(1LL * v * c % MOD);
-        }
+    Poly operator/(ll k) const {
+        return *this * invmod(k);
+    }
 
-        return Poly(move(r));
+    Poly operator*(const Poly &b) const {
+        return Poly(convolution(a, b.a));
     }
-    friend Poly operator*(long long k, const Poly &x)
-    {
-        return x * k;
-    }
-    friend Poly operator/(const Poly &x, long long k)
-    {
-        return x * invmod(k);
-    }
-    friend Poly operator/(const Poly &x, const Poly &y);
-    friend Poly operator%(const Poly &x, const Poly &y);
 
-    Poly &operator+=(const Poly &o)
-    {
-        return *this = *this + o;
+    Poly &operator+=(const Poly &b) {
+        return *this = *this + b;
     }
-    Poly &operator-=(const Poly &o)
-    {
-        return *this = *this - o;
+
+    Poly &operator-=(const Poly &b) {
+        return *this = *this - b;
     }
-    Poly &operator*=(const Poly &o)
-    {
-        return *this = *this * o;
+
+    Poly &operator*=(const Poly &b) {
+        return *this = *this * b;
     }
-    Poly &operator*=(long long k)
-    {
+
+    Poly &operator*=(ll k) {
         return *this = *this * k;
     }
-    Poly &operator/=(long long k)
-    {
+
+    Poly &operator/=(ll k) {
         return *this = *this / k;
     }
 
-  private:
-    optional<Poly> sqrt_nonzero_constant(int n) const;
+    static int power(ll a, ll k) {
+        assert(k >= 0);
+        ll x = norm(a), r = 1;
+        for (; k; k >>= 1, x = x * x % mod) {
+            if (k & 1) {
+                r = r * x % mod;
+            }
+        }
+        return r;
+    }
+
+    static int invmod(ll a) {
+        assert(norm(a));
+        return power(a, mod - 2);
+    }
+
+    struct Fact {
+        vector<int> fac, ifac;
+
+        Fact() : fac(2, 1), ifac(2, 1) {}
+
+        void ensure(int n) {
+            assert(n >= 0 && n < mod);
+            int m = (int)fac.size() - 1;
+            if (n + 1 <= m) {
+                return;
+            }
+            fac.resize(n + 2);
+            ifac.resize(n + 2);
+            for (int i = m; i <= n; i++) {
+                fac[i + 1] = (ll)fac[i] * i % mod;
+            }
+            ifac[n + 1] = invmod(fac[n + 1]);
+            for (int i = n; i >= m; i--) {
+                ifac[i] = (ll)ifac[i + 1] * i % mod;
+            }
+        }
+    };
+
+    static vector<int> batch(vector<int> a) {
+        int n = max(0, (int)a.size() - 1);
+        vector<int> p(n + 1, 1), b(n + 1);
+        for (int i = 1; i <= n; i++) {
+            a[i] = norm(a[i]);
+            p[i] = p[i - 1];
+            if (a[i]) {
+                p[i] = (ll)p[i] * a[i] % mod;
+            }
+        }
+        int x = invmod(p[n]);
+        for (int i = n; i >= 1; i--) {
+            if (a[i]) {
+                b[i] = (ll)x * p[i - 1] % mod;
+                x = (ll)x * a[i] % mod;
+            }
+        }
+        return b;
+    }
+
+    static optional<int> sqrtmod(ll a) {
+        int x = norm(a);
+        if (!x) {
+            return 0;
+        }
+        if (power(x, (mod - 1) / 2) != 1) {
+            return nullopt;
+        }
+        int r = power(x, 60), t = power(x, 119);
+        int c = power(3, 119), m = 23;
+        while (t != 1) {
+            int i = 0, v = t;
+            while (v != 1) {
+                v = (ll)v * v % mod;
+                i++;
+            }
+            int b = power(c, 1LL << (m - i - 1));
+            r = (ll)r * b % mod;
+            c = (ll)b * b % mod;
+            t = (ll)t * c % mod;
+            m = i;
+        }
+        return min(r, mod - r);
+    }
+
+    static void ntt(vector<int> &a, bool inv = false) {
+        int n = (int)a.size() - 1;
+        assert(n > 0 && !(n & (n - 1)) && n <= (1 << 23));
+        for (int i = 1, j = 0; i < n; i++) {
+            int k = n >> 1;
+            while (j & k) {
+                j ^= k;
+                k >>= 1;
+            }
+            j ^= k;
+            if (i < j) {
+                swap(a[i + 1], a[j + 1]);
+            }
+        }
+        for (int k = 1; k < n; k <<= 1) {
+            int w = power(3, (mod - 1) / (2 * k));
+            for (int i = 1; i <= n; i += 2 * k) {
+                ll z = 1;
+                for (int j = 0; j < k; j++, z = z * w % mod) {
+                    int x = a[i + j], y = z * a[i + j + k] % mod;
+                    a[i + j] = norm((ll)x + y);
+                    a[i + j + k] = norm((ll)x - y);
+                }
+            }
+        }
+        if (inv) {
+            reverse(a.begin() + 2, a.end());
+            int z = invmod(n);
+            for (int i = 1; i <= n; i++) {
+                a[i] = (ll)a[i] * z % mod;
+            }
+        }
+    }
+
+    static vector<int> convolution(vector<int> a, vector<int> b) {
+        int n = max(0, (int)a.size() - 1), m = max(0, (int)b.size() - 1);
+        if (!n || !m) {
+            return {0};
+        }
+        assert(n + (ll)m - 1 <= (1 << 23));
+        int N = 1;
+        while (N < n + m - 1) {
+            N <<= 1;
+        }
+        a.resize(N + 1);
+        b.resize(N + 1);
+        for (int i = 1; i <= N; i++) {
+            a[i] = norm(a[i]);
+            b[i] = norm(b[i]);
+        }
+        ntt(a);
+        ntt(b);
+        for (int i = 1; i <= N; i++) {
+            a[i] = (ll)a[i] * b[i] % mod;
+        }
+        ntt(a, true);
+        a.resize(n + m);
+        a[0] = 0;
+        return a;
+    }
 };
-
-// 保留 poly998::operator+ 等显式限定调用。
-inline bool operator==(const Poly &x, const Poly &y);
-inline bool operator!=(const Poly &x, const Poly &y);
-inline Poly operator+(const Poly &x, const Poly &y);
-inline Poly operator-(const Poly &x, const Poly &y);
-inline Poly operator-(const Poly &x);
-inline Poly operator*(const Poly &x, const Poly &y);
-inline Poly operator*(const Poly &x, long long k);
-inline Poly operator*(long long k, const Poly &x);
-inline Poly operator/(const Poly &x, long long k);
-
-} // namespace poly998

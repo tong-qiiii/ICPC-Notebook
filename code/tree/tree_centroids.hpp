@@ -1,33 +1,48 @@
 #pragma once
 #include <bits/stdc++.h>
 using namespace std;
+#ifndef ll
+using ll = long long;
+#endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-inline vector<int> tree_centroids(const vector<vector<int>>& g)
-{
-    int n = (int)g.size() - 1;
-    vector<int> res;
-    if (n <= 0)
-    {
-        return res;
+int n;
+vector<vector<int>> g;
+vector<int> siz, mx, ans;
+
+void add(int u, int v) {
+    g[u].push_back(v);
+    g[v].push_back(u);
+}
+
+void dfs(int u, int p) {
+    siz[u] = 1;
+    for (int v : g[u]) {
+        if (v == p) {
+            continue;
+        }
+        dfs(v, u);
+        siz[u] += siz[v];
+        mx[u] = max(mx[u], siz[v]);
     }
-    auto dfs = [&](auto&& self, int u, int fa) -> int
-    {
-        int siz = 1, mx = 0;
-        for (int v : g[u])
-        {
-            if (v == fa) continue;
-            int cnt = self(self, v, u);
-            siz += cnt;
-            mx = max(mx, cnt);
-        }
-        // 别漏掉父亲方向的连通块。
-        mx = max(mx, n - siz);
-        if (mx <= n / 2)
-        {
-            res.push_back(u);
-        }
-        return siz;
-    };
-    dfs(dfs, 1, 0);
-    return res;
+    mx[u] = max(mx[u], n - siz[u]);
+    if (mx[u] <= n / 2) {
+        ans.push_back(u);
+    }
+}
+
+void centroids() {
+    siz.assign(n + 1, 0);
+    mx.assign(n + 1, 0);
+    ans.assign(1, 0);
+    if (n == 0) {
+        return;
+    }
+    dfs(1, 0);
 }

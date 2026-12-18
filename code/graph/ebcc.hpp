@@ -2,118 +2,69 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct EBCC
-{
-    struct Edge
-    {
-        int to, id;
-    };
+struct EBCC {
+    int tot, cnt;
+    const vector<vector<pair<int, int>>> &g;
+    vector<int> dfn, bel, siz, stk, is_bridge;
+    vector<pair<int, int>> bridges;
 
-    int n, edge_cnt, timer, cnt;
-    vector<vector<Edge>> g;
-    vector<int> dfn, low, bel, siz;
-    vector<char> is_bridge;
-
-    EBCC(int n = 0)
-    {
-        init(n);
-    }
-
-    void init(int n_)
-    {
-        n = n_;
-        edge_cnt = timer = cnt = 0;
-        g.assign(n + 1, {});
-        dfn.assign(n + 1, 0);
-        low.assign(n + 1, 0);
-        bel.assign(n + 1, 0);
-        siz.clear();
-        is_bridge.clear();
-    }
-
-    void add(int u, int v)
-    {
-        g[u].push_back({v, edge_cnt});
-        g[v].push_back({u, edge_cnt});
-        ++edge_cnt;
-    }
-
-    void dfs_bridge(int u, int pe)
-    {
-        dfn[u] = low[u] = ++timer;
-
-        for (auto [v, id] : g[u])
-        {
-            if (!dfn[v])
-            {
-                dfs_bridge(v, id);
-                low[u] = min(low[u], low[v]);
-
-                if (low[v] > dfn[u])
-                    is_bridge[id] = true;
-            }
-            else if (id != pe)
-            {
-                low[u] = min(low[u], dfn[v]);
+    EBCC(const vector<vector<pair<int, int>>> &g, int m)
+        : tot(0), cnt(0), g(g), dfn(g.size()), bel(g.size()),
+          siz(g.size()), is_bridge(m + 1) {
+        for (int u = 1; u < (int)g.size(); ++u) {
+            if (!dfn[u]) {
+                dfs(u, 0, -1);
             }
         }
     }
 
-    void dfs_comp(int u)
-    {
-        bel[u] = cnt;
-        ++siz[cnt];
-
-        for (auto [v, id] : g[u])
-        {
-            if (!bel[v] && !is_bridge[id])
-                dfs_comp(v);
-        }
-    }
-
-    void work()
-    {
-        timer = cnt = 0;
-        fill(dfn.begin(), dfn.end(), 0);
-        fill(low.begin(), low.end(), 0);
-        fill(bel.begin(), bel.end(), 0);
-        is_bridge.assign(edge_cnt, false);
-
-        for (int i = 1; i <= n; ++i)
-            if (!dfn[i])
-                dfs_bridge(i, -1);
-
-        siz.assign(n + 1, 0);
-
-        for (int i = 1; i <= n; ++i)
-        {
-            if (!bel[i])
-            {
-                ++cnt;
-                dfs_comp(i);
+    int dfs(int u, int p, int pe) {
+        int low = dfn[u] = ++tot;
+        stk.push_back(u);
+        for (auto [v, id] : g[u]) {
+            if (id == pe) {
+                continue;
+            }
+            if (dfn[v]) {
+                low = min(low, dfn[v]);
+            } else {
+                low = min(low, dfs(v, u, id));
             }
         }
 
-        siz.resize(cnt + 1);
+        if (low == dfn[u]) {
+            if (p) {
+                is_bridge[pe] = 1;
+                bridges.push_back({p, u});
+            }
+            ++cnt;
+            int v;
+            do {
+                v = stk.back();
+                stk.pop_back();
+                bel[v] = cnt;
+                ++siz[cnt];
+            } while (v != u);
+        }
+        return low;
     }
 
-    vector<vector<int>> bridge_tree() const
-
-    {
-        vector<vector<int>> tree(cnt + 1);
-
-        for (int u = 1; u <= n; ++u)
-        {
-            for (auto [v, id] : g[u])
-            {
-                if (bel[u] != bel[v])
-                    tree[bel[u]].push_back(bel[v]);
-            }
+    vector<vector<int>> bridge_tree() const {
+        vector<vector<int>> t(cnt + 1);
+        for (auto [u, v] : bridges) {
+            t[bel[u]].push_back(bel[v]);
+            t[bel[v]].push_back(bel[u]);
         }
-
-        return tree;
+        return t;
     }
 };

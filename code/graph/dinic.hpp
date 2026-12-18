@@ -2,180 +2,104 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct Dinic
-{
-    struct Edge
-    {
+struct Dinic {
+    struct Edge {
         int to, rev;
-        ll cap;
+        __int128 cap;
     };
 
     int n;
     vector<vector<Edge>> g;
-    vector<int> level, cur;
+    vector<int> dep, cur;
 
     Dinic(int n = 0)
-    {
-        init(n);
+        : n(n), g(n + 1, vector<Edge>(1)), dep(n + 1), cur(n + 1) {}
+
+    int add_node() {
+        g.emplace_back(1);
+        return ++n;
     }
 
-    void init(int n_)
-    {
-        n = n_;
-        g.assign(n + 1, {});
-        level.assign(n + 1, 0);
-        cur.assign(n + 1, 0);
+    int add(int u, int v, long long c, long long r = 0) {
+        int i = g[u].size();
+        g[u].push_back({v, 0, c});
+        int j = g[v].size();
+        g[v].push_back({u, i, r});
+        g[u][i].rev = j;
+        return i;
     }
 
-    int add_node()
-    {
-        ++n;
-        g.emplace_back();
-        level.push_back(0);
-        cur.push_back(0);
-        return n;
+    void disable(int u, int i) {
+        Edge &e = g[u][i];
+        g[e.to][e.rev].cap = 0;
+        e.cap = 0;
     }
 
-    int add(int u, int v, ll cap)
-    {
-        int iu = g[u].size();
-        int iv = g[v].size();
-
-        if (u == v)
-            ++iv;
-
-        g[u].push_back({v, iv, cap});
-        g[v].push_back({u, iu, 0});
-        return iu;
-    }
-
-    void add_undirected(int u, int v, ll cap)
-    {
-        int iu = g[u].size();
-        int iv = g[v].size();
-
-        if (u == v)
-            ++iv;
-
-        g[u].push_back({v, iv, cap});
-        g[v].push_back({u, iu, cap});
-    }
-
-    bool bfs(int s, int t)
-    {
-        fill(level.begin(), level.end(), -1);
-
+    bool bfs(int s, int t) {
+        dep.assign(n + 1, 0);
+        cur.assign(n + 1, 1);
         queue<int> q;
-        level[s] = 0;
+        dep[s] = 1;
         q.push(s);
-
-        while (!q.empty())
-        {
+        while (!q.empty()) {
             int u = q.front();
             q.pop();
-
-            for (const auto& e : g[u])
-            {
-                if (e.cap > 0 && level[e.to] == -1)
-                {
-                    level[e.to] = level[u] + 1;
+            for (int i = 1; i < (int)g[u].size(); i++) {
+                Edge &e = g[u][i];
+                if (e.cap > 0 && !dep[e.to]) {
+                    dep[e.to] = dep[u] + 1;
                     q.push(e.to);
                 }
             }
         }
-
-        return level[t] != -1;
+        return dep[t] > 0;
     }
 
-    ll dfs(int u, int t, ll flow)
-    {
-        if (u == t)
-            return flow;
-
-        ll used = 0;
-
-        for (int& i = cur[u]; i < (int)g[u].size(); ++i)
-        {
-            Edge& e = g[u][i];
-
-            if (e.cap > 0 && level[e.to] == level[u] + 1)
-            {
-                ll pushed = dfs(e.to, t, min(flow - used, e.cap));
-
-                if (pushed)
-                {
-                    e.cap -= pushed;
-                    g[e.to][e.rev].cap += pushed;
-                    used += pushed;
+    long long dfs(int u, int t, long long f) {
+        if (u == t) {
+            return f;
+        }
+        for (int &i = cur[u]; i < (int)g[u].size(); i++) {
+            Edge &e = g[u][i];
+            if (e.cap > 0 && dep[e.to] == dep[u] + 1) {
+                long long w = dfs(e.to, t, min<__int128>(f, e.cap));
+                if (w) {
+                    e.cap -= w;
+                    g[e.to][e.rev].cap += w;
+                    return w;
                 }
-
-                if (used == flow)
-                    return used;
             }
         }
-
-        level[u] = -1;
-        return used;
+        dep[u] = 0;
+        return 0;
     }
 
-    ll maxflow(int s, int t, ll lim = numeric_limits<ll>::max())
-    {
-        if (s == t)
+    long long maxflow(int s, int t, long long lim = LLONG_MAX) {
+        long long ans = 0;
+        if (s == t) {
             return 0;
-
-        ll flow = 0;
-
-        while (flow < lim && bfs(s, t))
-        {
-            fill(cur.begin(), cur.end(), 0);
-
-            while (flow < lim)
-            {
-                ll pushed = dfs(s, t, lim - flow);
-
-                if (!pushed)
-                    break;
-
-                flow += pushed;
+        }
+        while (ans < lim && bfs(s, t)) {
+            long long f;
+            while (ans < lim && (f = dfs(s, t, lim - ans))) {
+                ans += f;
             }
         }
-
-        return flow;
+        return ans;
     }
 
-    void disable(int u, int idx)
-    {
-        int v = g[u][idx].to, rev = g[u][idx].rev;
-        g[u][idx].cap = g[v][rev].cap = 0;
-    }
-
-    vector<char> reachable(int s) const
-
-    {
-        vector<char> vis(n + 1, false);
-        queue<int> q;
-
-        vis[s] = true;
-        q.push(s);
-
-        while (!q.empty())
-        {
-            int u = q.front();
-            q.pop();
-
-            for (const auto& e : g[u])
-            {
-                if (e.cap > 0 && !vis[e.to])
-                {
-                    vis[e.to] = true;
-                    q.push(e.to);
-                }
-            }
-        }
-
-        return vis;
+    vector<bool> reachable(int s) {
+        bfs(s, s);
+        return vector<bool>(dep.begin(), dep.end());
     }
 };

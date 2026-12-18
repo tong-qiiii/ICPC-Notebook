@@ -2,35 +2,44 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-inline vector<ll> zeroOneBFS(const vector<vector<pair<int, int>>>& g, int s)
-{
-    int n = (int)g.size() - 1;
-    const ll INF = 1LL << 60;
+const ll INF = 1LL << 60;
+int n;
+vector<vector<pair<int, int>>> g;
+vector<ll> dis;
 
-    vector<ll> dis(n + 1, INF);
-    deque<int> q;
-
+void zeroOneBFS(int s) {
+    dis.assign(n + 1, INF);
+    if (n == 0) {
+        return;
+    }
+    deque<pair<ll, int>> q;
     dis[s] = 0;
-    q.push_front(s);
-
-    while (!q.empty())
-    {
-        int u = q.front();
+    q.push_front({0, s});
+    while (!q.empty()) {
+        auto [d, u] = q.front();
         q.pop_front();
-
-        for (auto [v, w] : g[u])
-        {
-            if (dis[v] <= dis[u] + w) continue;
-
-            dis[v] = dis[u] + w;
-
-            if (w == 0) q.push_front(v);
-            else q.push_back(v);
+        if (d != dis[u]) {
+            continue;
+        }
+        for (auto [v, w] : g[u]) {
+            if (d + w < dis[v]) {
+                dis[v] = d + w;
+                if (w == 0) {
+                    q.push_front({dis[v], v});
+                } else {
+                    q.push_back({dis[v], v});
+                }
+            }
         }
     }
-
-    return dis;
 }

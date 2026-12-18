@@ -2,87 +2,62 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct Trie
-{
-    struct Node
-    {
-        array<int, 26> nxt{};
-        int pass = 0;
-        int end = 0;
-    };
+struct Trie {
+    vector<array<int, 27>> ch;
+    vector<int> siz, cnt;
 
-    vector<Node> tr;
+    Trie() : ch(2), siz(2), cnt(2) {}
 
-    Trie()
-    {
-        init();
+    void init() {
+        ch.assign(2, {});
+        siz.assign(2, 0);
+        cnt.assign(2, 0);
     }
 
-    void init()
-    {
-        tr.assign(1, Node());
-    }
-
-    int new_node()
-    {
-        tr.push_back(Node());
-        return (int)tr.size() - 1;
-    }
-
-    void insert(const string &s)
-    {
-        int u = 0;
-        ++tr[u].pass;
-
-        for (char ch : s)
-        {
-            int c = ch - 'a';
-            if (!tr[u].nxt[c])
-            {
-                tr[u].nxt[c] = new_node();
+    int insert(const string &s) {
+        int u = 1;
+        siz[u]++;
+        for (char c : s) {
+            int v = c - 'a' + 1;
+            if (!ch[u][v]) {
+                ch[u][v] = ch.size();
+                ch.push_back({});
+                siz.push_back(0);
+                cnt.push_back(0);
             }
-
-            u = tr[u].nxt[c];
-            ++tr[u].pass;
+            u = ch[u][v];
+            siz[u]++;
         }
-
-        ++tr[u].end;
+        cnt[u]++;
+        return u;
     }
 
-    int count_word(const string &s) const
-    {
-        int u = 0;
-
-        for (char ch : s)
-        {
-            int c = ch - 'a';
-            if (!tr[u].nxt[c])
-            {
+    int find(const string &s) const {
+        int u = 1;
+        for (char c : s) {
+            u = ch[u][c - 'a' + 1];
+            if (!u) {
                 return 0;
             }
-            u = tr[u].nxt[c];
         }
-
-        return tr[u].end;
+        return u;
     }
 
-    int count_prefix(const string &s) const
-    {
-        int u = 0;
+    int count_word(const string &s) const {
+        return cnt[find(s)];
+    }
 
-        for (char ch : s)
-        {
-            int c = ch - 'a';
-            if (!tr[u].nxt[c])
-            {
-                return 0;
-            }
-            u = tr[u].nxt[c];
-        }
-
-        return tr[u].pass;
+    int count_prefix(const string &s) const {
+        return siz[find(s)];
     }
 };

@@ -275,6 +275,27 @@ assert(digit_query(0, 20, 3, 0, next, accept) == 7);
 #source_code(("dp/digit_dp.hpp",))
 
 
+== 数位 DP（字符串上界版） <algo-dp-digit-dp-string>
+
+*用途：* 在十进制字符串上界内进行数位 DP，支持超过 `long long` 的非负整数上界。
+*复杂度：* 设上界长度为 `D`、状态数为 `S`，时间 `O(D*S*10)`，空间 `O(D*S)`。
+*下标：* 数位从 `1` 开始，状态由调用者定义。
+
+=== 最小调用示例
+
+```cpp
+assert(digit_query("0", "20", 3, 1) == 7);
+```
+
+=== 注意事项
+
+修改 `next_state` 和 `accept` 即可适配题意。上界和区间端点使用不带符号的十进制字符串，结果使用 `i128`。
+
+=== 模板引用
+
+#source_code(("dp/digit_dp_string.hpp",))
+
+
 == #text("状压 DP（Hamilton 路径 / TSP 骨架）") <algo-dp-hamilton-path>
 
 #text("原稿来源：10.6 状压 DP（Hamilton 路径 / TSP 骨架）")

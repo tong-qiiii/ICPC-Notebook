@@ -2,112 +2,76 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include "polygon.hpp"
-#include "convex_hull.hpp"
-inline db min_area_bounding_rectangle(const vector<PointI> &p)
-{
-    int n = (int)p.size();
+int n;
+vector<PointI> p;
 
-    if (n <= 2)
-    {
+i128 val(int i, int k, int j, bool cr = false) {
+    if (cr) {
+        i128 s = cross(p[i], p[k], p[j]);
+        return max(s, -s);
+    }
+    Point<i128> a{(i128)p[k].x - p[i].x, (i128)p[k].y - p[i].y};
+    Point<i128> b{(i128)p[j].x - p[i].x, (i128)p[j].y - p[i].y};
+    return dot(a, b);
+}
+
+long double rect() {
+    n = max(0, (int)p.size() - 1);
+    if (n < 3) {
+        return 0;
+    }
+    int s = 1;
+    while (s <= n && p[s] == p[s % n + 1]) {
+        s++;
+    }
+    if (s > n) {
         return 0;
     }
 
-    if (sgn(polygon_area2(p)) == 0)
-    {
+    int h = 1, l = 1, r = 1, k = s % n + 1;
+    for (int j = 2; j <= n; j++) {
+        if (val(s, k, j, true) > val(s, k, h, true)) {
+            h = j;
+        }
+        if (val(s, k, j) < val(s, k, l)) {
+            l = j;
+        }
+        if (val(s, k, j) > val(s, k, r)) {
+            r = j;
+        }
+    }
+    if (!val(s, k, h, true)) {
         return 0;
     }
 
-    // j: cross 最大
-    // k: dot 最大
-    // l: dot 最小
-    int j = 0;
-    int k = 0;
-    int l = 0;
-
-    // 第一条边先找到三个真实极值
-    {
-        int i = 0;
-        int ni = 1;
-
-        i128 ex = (i128)p[ni].x - p[i].x;
-        i128 ey = (i128)p[ni].y - p[i].y;
-
-        auto cr = [&](int t) -> i128 {
-            return ex * ((i128)p[t].y - p[i].y) -
-                   ey * ((i128)p[t].x - p[i].x);
-        };
-
-        auto pr = [&](int t) -> i128 {
-            return ex * ((i128)p[t].x - p[i].x) +
-                   ey * ((i128)p[t].y - p[i].y);
-        };
-
-        for (int t = 1; t < n; ++t)
-        {
-            if (cr(t) > cr(j))
-            {
-                j = t;
-            }
-
-            if (pr(t) > pr(k))
-            {
-                k = t;
-            }
-
-            if (pr(t) < pr(l))
-            {
-                l = t;
-            }
+    long double ans = numeric_limits<long double>::infinity();
+    for (int i = s; i <= n; i++) {
+        k = i % n + 1;
+        if (p[i] == p[k]) {
+            continue;
         }
+        while (val(i, k, h % n + 1, true) >= val(i, k, h, true)) {
+            h = h % n + 1;
+        }
+        while (val(i, k, l % n + 1) <= val(i, k, l)) {
+            l = l % n + 1;
+        }
+        while (val(i, k, r % n + 1) >= val(i, k, r)) {
+            r = r % n + 1;
+        }
+        long double w = val(i, k, r) - val(i, k, l);
+        long double hgt = val(i, k, h, true);
+        ans = min(ans, w * hgt / dist2(p[i], p[k]));
     }
-
-    db ans = numeric_limits<db>::infinity();
-
-    for (int i = 0; i < n; ++i)
-    {
-        int ni = (i + 1) % n;
-
-        i128 ex = (i128)p[ni].x - p[i].x;
-        i128 ey = (i128)p[ni].y - p[i].y;
-
-        auto cr = [&](int t) -> i128 {
-            return ex * ((i128)p[t].y - p[i].y) -
-                   ey * ((i128)p[t].x - p[i].x);
-        };
-
-        auto pr = [&](int t) -> i128 {
-            return ex * ((i128)p[t].x - p[i].x) +
-                   ey * ((i128)p[t].y - p[i].y);
-        };
-
-        while (cr((j + 1) % n) > cr(j))
-        {
-            j = (j + 1) % n;
-        }
-
-        while (pr((k + 1) % n) > pr(k))
-        {
-            k = (k + 1) % n;
-        }
-
-        while (pr((l + 1) % n) < pr(l))
-        {
-            l = (l + 1) % n;
-        }
-
-        i128 height_num = cr(j);
-        i128 width_num = pr(k) - pr(l);
-        i128 e2 = ex * ex + ey * ey;
-
-        db cur = (db)((long double)height_num * (long double)width_num /
-                      (long double)e2);
-
-        ans = min(ans, cur);
-    }
-
     return ans;
 }

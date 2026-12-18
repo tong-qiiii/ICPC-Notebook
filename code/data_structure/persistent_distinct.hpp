@@ -2,118 +2,60 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct PSTColor
-{
-    struct Node
-    {
-        int lc = 0;
-        int rc = 0;
-        int sum = 0;
-    };
-
-    int n = 0;
-    vector<Node> tr;
+struct PSTColor {
+    int n;
     vector<int> root;
+    vector<array<int, 3>> tr;
 
-    PSTColor()
-    {
-        init();
+    PSTColor(const vector<int> &a) : n((int)a.size() - 1), root(n + 1), tr(1) {
+        map<int, int> last;
+        for (int i = 1; i <= n; i++) {
+            int &x = last[a[i]];
+            root[i] = root[i - 1];
+            if (x) {
+                root[i] = add(root[i], 1, n, x);
+            }
+            x = i;
+        }
     }
 
-    void init()
-    {
-        n = 0;
-        tr.assign(1, {});
-        root.clear();
-    }
-
-    int clone(int p)
-    {
-        tr.push_back(tr[p]);
+    int add(int u, int l, int r, int x) {
+        auto [ls, rs, sum] = tr[u];
+        if (l < r) {
+            int m = l + (r - l) / 2;
+            if (x <= m) {
+                ls = add(ls, l, m, x);
+            } else {
+                rs = add(rs, m + 1, r, x);
+            }
+        }
+        tr.push_back({ls, rs, sum + 1});
         return (int)tr.size() - 1;
     }
 
-    int modify(int pre, int l, int r, int pos, int v)
-    {
-        int cur = clone(pre);
-        tr[cur].sum += v;
-
-        if (l == r)
-        {
-            return cur;
+    int suffix(int u, int l, int r, int x) const {
+        auto [ls, rs, sum] = tr[u];
+        if (!u || x <= l) {
+            return sum;
         }
-
-        int mid = (l + r) >> 1;
-
-        if (pos <= mid)
-        {
-            tr[cur].lc = modify(tr[pre].lc, l, mid, pos, v);
+        int m = l + (r - l) / 2;
+        if (x > m) {
+            return suffix(rs, m + 1, r, x);
         }
-        else
-        {
-            tr[cur].rc = modify(tr[pre].rc, mid + 1, r, pos, v);
-        }
-
-        return cur;
+        return tr[rs][2] + suffix(ls, l, m, x);
     }
 
-    int query(int p, int l, int r, int L, int R) const
-    {
-        if (L <= l && r <= R)
-        {
-            return tr[p].sum;
-        }
-
-        int mid = (l + r) >> 1;
-        int ans = 0;
-
-        if (L <= mid)
-        {
-            ans += query(tr[p].lc, l, mid, L, R);
-        }
-
-        if (R > mid)
-        {
-            ans += query(tr[p].rc, mid + 1, r, L, R);
-        }
-
-        return ans;
-    }
-
-    void build(const vector<int> &a)
-    {
-        init();
-
-        n = (int)a.size() - 1;
-        root.assign(n + 1, 0);
-
-        vector<int> b(a.begin() + 1, a.end());
-        sort(b.begin(), b.end());
-        b.erase(unique(b.begin(), b.end()), b.end());
-
-        vector<int> last(b.size() + 1);
-
-        for (int i = 1; i <= n; i++)
-        {
-            int c = lower_bound(b.begin(), b.end(), a[i]) - b.begin() + 1;
-
-            root[i] = root[i - 1];
-
-            if (last[c])
-            {
-                root[i] = modify(root[i], 1, n, last[c], -1);
-            }
-
-            root[i] = modify(root[i], 1, n, i, 1);
-            last[c] = i;
-        }
-    }
-
-    int query(int l, int r) const
-    {
-        return query(root[r], 1, n, l, r);
+    int query(int l, int r) const {
+        return r - l + 1 - suffix(root[r], 1, n, l);
     }
 };

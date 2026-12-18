@@ -2,109 +2,81 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct EulerUndir
-{
-    struct Edge
-    {
-        int to, id;
-    };
-
+struct EulerUndir {
     int n, m;
-    vector<vector<Edge>> g;
-    vector<int> deg;
+    vector<vector<pair<int, int>>> g;
+    vector<int> it, vis, ans;
 
-    EulerUndir(int n = 0)
-    {
-        init(n);
-    }
+    EulerUndir(int n = 0) : n(n), m(0), g(n + 1, vector<pair<int, int>>(1)), it(n + 1, 1), vis(1), ans(1) {}
 
-    void init(int n_)
-    {
-        n = n_;
+    void init(int n) {
+        this->n = n;
         m = 0;
-        g.assign(n + 1, {});
-        deg.assign(n + 1, 0);
+        g.assign(n + 1, vector<pair<int, int>>(1));
+        it.assign(n + 1, 1);
+        vis.assign(1, 0);
+        ans.assign(1, 0);
     }
 
-    void add(int u, int v)
-    {
+    void add(int u, int v) {
+        ++m;
         g[u].push_back({v, m});
         g[v].push_back({u, m});
-        ++deg[u];
-        ++deg[v];
-        ++m;
     }
 
-    int get_start() const
-
-    {
-        int odd = 0;
-        int start = -1, any = -1;
-
-        for (int i = 1; i <= n; ++i)
-        {
-            if (deg[i])
-                any = i;
-
-            if (deg[i] & 1)
-            {
-                ++odd;
-                start = i;
+    void dfs(int u) {
+        while (it[u] < (int)g[u].size()) {
+            auto [v, id] = g[u][it[u]];
+            ++it[u];
+            if (vis[id]) {
+                continue;
             }
+            vis[id] = 1;
+            dfs(v);
         }
-
-        if (odd == 2)
-            return start;
-
-        if (odd == 0)
-            return any == -1 ? 1 : any;
-
-        return -1;
+        ans.push_back(u);
     }
 
-    vector<int> work() const
-
-    {
-        if (!n) return {};
-        int start = get_start();
-
-        if (start == -1)
-            return {};
-
-        vector<int> cur(n + 1, 0);
-        vector<char> used(m, false);
-        vector<int> stk = {start};
-        vector<int> path;
-
-        while (!stk.empty())
-        {
-            int u = stk.back();
-
-            while (cur[u] < (int)g[u].size() && used[g[u][cur[u]].id])
-            {
-                ++cur[u];
+    bool work() {
+        it.assign(n + 1, 1);
+        vis.assign(m + 1, 0);
+        ans.assign(1, 0);
+        if (n == 0) {
+            return false;
+        }
+        int s = 0, cnt = 0;
+        for (int u = 1; u <= n; ++u) {
+            int d = (int)g[u].size() - 1;
+            if (s == 0 && d > 0) {
+                s = u;
             }
-
-            if (cur[u] == (int)g[u].size())
-            {
-                path.push_back(u);
-                stk.pop_back();
-            }
-            else
-            {
-                auto [v, id] = g[u][cur[u]++];
-                used[id] = true;
-                stk.push_back(v);
+            if (d % 2 == 1) {
+                s = u;
+                ++cnt;
             }
         }
-
-        if ((int)path.size() != m + 1)
-            return {};
-
-        reverse(path.begin(), path.end());
-        return path;
+        if (cnt != 0 && cnt != 2) {
+            return false;
+        }
+        if (s == 0) {
+            s = 1;
+        }
+        dfs(s);
+        if ((int)ans.size() != m + 2) {
+            ans.resize(1);
+            return false;
+        }
+        reverse(ans.begin() + 1, ans.end());
+        return true;
     }
 };

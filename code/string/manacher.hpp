@@ -2,90 +2,55 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct Manacher
-{
-    vector<int> d1, d2;
+int n = 0, ans = 0;
+vector<int> d1(1), d2(1);
 
-    Manacher() = default;
-
-    Manacher(const string &s)
-    {
-        build(s);
+void calc(const string &s, vector<int> &d, int k) {
+    int l = 1, r = 0;
+    for (int i = 1; i <= n; i++) {
+        d[i] = 1 - k;
+        if (i <= r) {
+            d[i] = min(d[l + r - i + k], r - i + 1);
+        }
+        while (i - d[i] - k >= 1 && i + d[i] <= n &&
+               s[i - d[i] - k] == s[i + d[i]]) {
+            d[i]++;
+        }
+        if (i + d[i] - 1 > r) {
+            l = i - d[i] + 1 - k;
+            r = i + d[i] - 1;
+        }
+        ans = max(ans, 2 * d[i] - 1 + k);
     }
+}
 
-    void build(const string &s)
-    {
-        int n = (int)s.size();
-        d1.assign(n, 0);
-        d2.assign(n, 0);
+void manacher(string s) {
+    n = s.size();
+    ans = 0;
+    d1.assign(n + 1, 0);
+    d2.assign(n + 1, 0);
+    s = " " + s;
+    calc(s, d1, 0);
+    calc(s, d2, 1);
+}
 
-        for (int i = 0, l = 0, r = -1; i < n; ++i)
-        {
-            int k = (i > r) ? 1 : min(d1[l + r - i], r - i + 1);
-
-            while (i - k >= 0 && i + k < n && s[i - k] == s[i + k])
-            {
-                ++k;
-            }
-
-            d1[i] = k;
-
-            if (i + k - 1 > r)
-            {
-                l = i - k + 1;
-                r = i + k - 1;
-            }
-        }
-
-        for (int i = 0, l = 0, r = -1; i < n; ++i)
-        {
-            int k = (i > r) ? 0 : min(d2[l + r - i + 1], r - i + 1);
-
-            while (i - k - 1 >= 0 && i + k < n && s[i - k - 1] == s[i + k])
-            {
-                ++k;
-            }
-
-            d2[i] = k;
-
-            if (i + k - 1 > r)
-            {
-                l = i - k;
-                r = i + k - 1;
-            }
-        }
+bool is_pal(int l, int r) {
+    if (l > r) {
+        return true;
     }
-
-    int longest() const
-    {
-        int ans = 0;
-
-        for (int x : d1)
-        {
-            ans = max(ans, 2 * x - 1);
-        }
-
-        for (int x : d2)
-        {
-            ans = max(ans, 2 * x);
-        }
-
-        return ans;
+    int len = r - l + 1, mid = l + len / 2;
+    if (len % 2 == 1) {
+        return d1[mid] >= len / 2 + 1;
     }
-
-    bool is_pal(int l, int r) const
-    {
-        int len = r - l + 1;
-        int mid = (l + r) >> 1;
-
-        if (len & 1)
-        {
-            return d1[mid] >= len / 2 + 1;
-        }
-
-        return d2[mid + 1] >= len / 2;
-    }
-};
+    return d2[mid] >= len / 2;
+}

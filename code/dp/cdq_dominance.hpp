@@ -2,246 +2,124 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-inline constexpr ll NEG = LLONG_MIN;
-
-// true : 严格 <
-// false: 允许 <=
-
-struct Node
-{
-    ll x, y, z;
-    ll w, dp;
-    int id, rz;
-};
-
-struct BIT
-{
-    int n;
-    vector<ll> t;
-    vector<int> touched;
-
-    void init(int n_)
-    {
-        n = n_;
-        t.assign(n + 1, NEG);
-        touched.clear();
-    }
-
-    void modify(int x, ll v)
-    {
-        for (; x <= n; x += x & -x)
-        {
-            if (t[x] == NEG)
-            {
-                touched.push_back(x);
-            }
-            t[x] = max(t[x], v);
-        }
-    }
-
-    ll query(int x)
-    {
-        ll res = NEG;
-        for (; x > 0; x -= x & -x)
-        {
-            res = max(res, t[x]);
-        }
-        return res;
-    }
-
-    void clear()
-    {
-        for (int x : touched)
-        {
-            t[x] = NEG;
-        }
-        touched.clear();
-    }
-};
-
-template <bool STRICT_X = true, bool STRICT_Y = true, bool STRICT_Z = true>
-struct CDQDominance
-{
+struct CDQ {
+    struct Node {
+        long long x = 0, y = 0, z = 0, w = 0, dp = 0;
+        int id = 0, rz = 0;
+    };
 
     int n;
+    bool sx, sy, sz;
+    long long neg;
     vector<Node> a;
-    BIT bit;
+    vector<int> b, touched;
+    vector<long long> bit;
 
-    void trans(int l, int mid, int r)
-    {
-        vector<int> L, R;
+    CDQ(bool sx = true, bool sy = true, bool sz = true)
+        : n(0), sx(sx), sy(sy), sz(sz), neg(LLONG_MIN),
+          a(1), b(1), touched(), bit(1, neg) {}
 
-        for (int i = l; i <= mid; ++i)
-        {
-            L.push_back(i);
+    void modify(int u, long long v) {
+        if (v == neg) {
+            return;
         }
-
-        for (int i = mid + 1; i <= r; ++i)
-        {
-            R.push_back(i);
+        for (; u <= n; u += u & -u) {
+            if (bit[u] == neg) {
+                touched.push_back(u);
+            }
+            bit[u] = max(bit[u], v);
         }
+    }
 
-        auto cmp_y = [&](int i, int j)
-        {
-            if (a[i].y != a[j].y)
-            {
-                return a[i].y < a[j].y;
-            }
-            if (a[i].z != a[j].z)
-            {
-                return a[i].z < a[j].z;
-            }
-            return i < j;
+    long long query(int u) {
+        long long ans = neg;
+        for (; u > 0; u -= u & -u) {
+            ans = max(ans, bit[u]);
+        }
+        return ans;
+    }
+
+    void clear() {
+        for (int u : touched) {
+            bit[u] = neg;
+        }
+        touched.clear();
+    }
+
+    void trans(int l, int m, int r) {
+        vector<int> p(r - l + 2);
+        iota(p.begin() + 1, p.end(), l);
+        int M = m - l + 1, j = 1;
+        auto cmp = [&](int u, int v) {
+            return a[u].y < a[v].y;
         };
-
-        sort(L.begin(), L.end(), cmp_y);
-        sort(R.begin(), R.end(), cmp_y);
-
-        int p = 0;
-
-        for (int v : R)
-        {
-            // 第二维：
-            // strict    -> y[left] <  y[right]
-            // nonstrict -> y[left] <= y[right]
-            while (p < (int)L.size() &&
-                   (STRICT_Y ? a[L[p]].y < a[v].y : a[L[p]].y <= a[v].y))
-            {
-                bit.modify(a[L[p]].rz, a[L[p]].dp);
-                ++p;
+        sort(p.begin() + 1, p.begin() + M + 1, cmp);
+        sort(p.begin() + M + 1, p.end(), cmp);
+        for (int k = M + 1; k < (int)p.size(); k++) {
+            int v = p[k];
+            while (j <= M && (a[p[j]].y < a[v].y ||
+                   (!sy && a[p[j]].y == a[v].y))) {
+                modify(a[p[j]].rz, a[p[j]].dp);
+                j++;
             }
-
-            // 第三维：
-            // strict    -> query(rz - 1)
-            // nonstrict -> query(rz)
-            int q = a[v].rz - (STRICT_Z ? 1 : 0);
-
-            ll best = bit.query(q);
-
-            if (best != NEG)
-            {
+            long long best = query(a[v].rz - sz);
+            if (best != neg) {
                 a[v].dp = max(a[v].dp, best + a[v].w);
             }
         }
-
-        bit.clear();
+        clear();
     }
 
-    void cdq(int l, int r)
-    {
-        if (l >= r)
-        {
+    void cdq(int l, int r) {
+        if (l >= r) {
             return;
         }
-
-        int mid = (l + r) >> 1;
-
-        if constexpr (STRICT_X)
-        {
-            // 严格 x：相同 x 不能跨 CDQ 两侧。
-
-            int rr = mid;
-
-            while (rr < r && a[rr + 1].x == a[mid].x)
-            {
-                ++rr;
-            }
-
-            if (rr < r)
-            {
-                mid = rr;
-            }
-            else
-            {
-                int left = mid;
-
-                while (left > l && a[left - 1].x == a[mid].x)
-                {
-                    --left;
-                }
-
-                // 整段 x 完全相同，不存在严格 x 转移
-                if (left == l)
-                {
-                    return;
-                }
-
-                mid = left - 1;
-            }
-        }
-
-        cdq(l, mid);
-
-        // 左半部分 dp 已经求完，用它更新右半部分
-        trans(l, mid, r);
-
-        cdq(mid + 1, r);
+        int m = (l + r) / 2;
+        cdq(l, m);
+        trans(b[l - 1] + 1, b[m], b[r]);
+        cdq(m + 1, r);
     }
 
-    ll work(vector<Node> src)
-    {
-        a = move(src);
+    long long work(vector<Node> v) {
+        a = std::move(v);
         n = (int)a.size() - 1;
-        if (n <= 0)
-        {
+        b.assign(1, 0);
+        bit.assign(n + 1, neg);
+        touched.clear();
+        vector<long long> c(n + 1);
+        for (int i = 1; i <= n; i++) {
+            a[i].id = i;
+            a[i].dp = a[i].w;
+            c[i] = a[i].z;
+        }
+        sort(a.begin() + 1, a.end(), [&](const Node &u, const Node &v) {
+            return tie(u.x, u.y, u.z, u.id) < tie(v.x, v.y, v.z, v.id);
+        });
+        sort(c.begin() + 1, c.end());
+        for (int i = 1; i <= n; i++) {
+            a[i].rz = lower_bound(c.begin() + 1, c.end(), a[i].z) - c.begin();
+            if (!sx || i == n || a[i].x != a[i + 1].x) {
+                b.push_back(i);
+            }
+        }
+        cdq(1, (int)b.size() - 1);
+        if (!n) {
             return 0;
         }
-        for (int i = 1; i <= n; i++)
-        {
-            a[i].id = i;
-        }
-        // x 允许取等时，用 y,z,id 固定合法转移顺序。
-        sort(a.begin() + 1, a.end(),
-             [](const Node &A, const Node &B)
-             {
-                 if (A.x != B.x)
-                 {
-                     return A.x < B.x;
-                 }
-                 if (A.y != B.y)
-                 {
-                     return A.y < B.y;
-                 }
-                 if (A.z != B.z)
-                 {
-                     return A.z < B.z;
-                 }
-                 return A.id < B.id;
-             });
-
-        vector<ll> zs;
-
-        for (int i = 1; i <= n; ++i)
-        {
-            zs.push_back(a[i].z);
-        }
-
-        sort(zs.begin(), zs.end());
-
-        zs.erase(unique(zs.begin(), zs.end()), zs.end());
-
-        for (int i = 1; i <= n; ++i)
-        {
-            a[i].rz =
-                lower_bound(zs.begin(), zs.end(), a[i].z) - zs.begin() + 1;
-
-            a[i].dp = a[i].w;
-        }
-
-        bit.init(zs.size());
-
-        cdq(1, n);
-
-        ll ans = NEG;
-
-        for (int i = 1; i <= n; ++i)
-        {
+        long long ans = neg;
+        for (int i = 1; i <= n; i++) {
             ans = max(ans, a[i].dp);
         }
-
         return ans;
     }
 };

@@ -1323,6 +1323,31 @@ for (int u : order) cout << u << " ";
 #graph_code("jump_graph.hpp")
 
 
+== 倍增优化树上路径建图：一维跳指针版 <algo-graph-jump-graph-linear>
+
+*用途：* 使用一维跳指针维护树上祖先链，并把点到路径或路径到点的依赖加入辅助图。
+*复杂度：* 预处理 `O(n)`，每次路径操作 `O(log n)`，空间 `O(n)` 加新增边。
+*下标：* 树节点和辅助图节点从 `1` 开始，树邻接表从 `1` 开始。
+
+=== 最小调用示例
+
+```cpp
+vector<vector<int>> tree(5);
+tree[1] = {2}; tree[2] = {1, 3}; tree[3] = {2, 4}; tree[4] = {3};
+JumpGraphLinear jg(tree);
+int w = jg.link(1, 2, 4);
+assert(w == 2);
+```
+
+=== 注意事项
+
+构造时完成 DFS。`link(s,u,v,rev)` 返回 LCA，`s=0` 时只查询；换根需要重新构造对象。完整接口和路径边界见源码注释。
+
+=== 模板引用
+
+#graph_code("jump_graph_linear.hpp")
+
+
 == 最大流 - Dinic <algo-graph-dinic>
 
 *来源：* 原文 2.24。

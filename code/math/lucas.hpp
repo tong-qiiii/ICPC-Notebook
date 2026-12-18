@@ -2,65 +2,60 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include "modint.hpp"
-template <int MOD> struct Lucas
-{
-    using Z = Mint<MOD>;
+struct Lucas {
+    static constexpr int mod = 10007;
+    vector<ll> fac, ifac;
 
-    vector<Z> fac, ifac;
-
-    Lucas()
-    {
+    Lucas() : fac(), ifac() {
         init();
     }
 
-    void init()
-    {
-        fac.assign(MOD, 1);
-        ifac.assign(MOD, 1);
-
-        for (int i = 1; i < MOD; ++i)
-        {
-            fac[i] = fac[i - 1] * i;
+    ll power(ll a, ll b) const {
+        ll ans = 1;
+        while (b > 0) {
+            if (b & 1) {
+                ans = ans * a % mod;
+            }
+            a = a * a % mod;
+            b >>= 1;
         }
-
-        ifac[MOD - 1] = fac[MOD - 1].inv();
-
-        for (int i = MOD - 1; i >= 1; --i)
-        {
-            ifac[i - 1] = ifac[i] * i;
-        }
-    }
-
-    Z smallC(int n, int k) const
-    {
-        if (k < 0 || k > n)
-        {
-            return 0;
-        }
-
-        return fac[n] * ifac[k] * ifac[n - k];
-    }
-
-    Z C(long long n, long long k) const
-    {
-        if (n < 0 || k < 0 || k > n)
-        {
-            return 0;
-        }
-
-        Z ans = 1;
-
-        while (n || k)
-        {
-            ans *= smallC(n % MOD, k % MOD);
-            n /= MOD;
-            k /= MOD;
-        }
-
         return ans;
+    }
+
+    void init() {
+        fac.assign((size_t)mod + 1, 1);
+        ifac.assign((size_t)mod + 1, 1);
+        for (int i = 1; i < mod; i++) {
+            fac[i + 1] = fac[i] * i % mod;
+        }
+        ifac[mod] = power(fac[mod], mod - 2);
+        for (int i = mod - 1; i >= 1; i--) {
+            ifac[i] = ifac[i + 1] * i % mod;
+        }
+    }
+
+    ll C(ll n, ll k) const {
+        if (n < 0 || k < 0 || k > n) {
+            return 0;
+        }
+        if (k == 0) {
+            return 1;
+        }
+
+        int a = n % mod, b = k % mod;
+        if (b > a) {
+            return 0;
+        }
+        return fac[a + 1] * ifac[b + 1] % mod * ifac[a - b + 1] % mod * C(n / mod, k / mod) % mod;
     }
 };

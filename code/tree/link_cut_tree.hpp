@@ -2,226 +2,162 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct LCT
-{
-    int n = 0;
+struct LCT {
     vector<array<int, 2>> ch;
-    vector<int> fa, siz, stk;
-    vector<ll> val, sum, add;
-    vector<char> rev;
-    LCT(int n = 0)
-    {
-        init(n);
-    }
+    vector<int> fa, siz, rev;
+    vector<long long> val, sum, tag;
 
-    void init(int n_)
-    {
-        n = n_;
-        ch.assign(n + 1, {0, 0});
-        fa.assign(n + 1, 0);
-        siz.assign(n + 1, 1);
-        stk.assign(n + 1, 0);
-        val.assign(n + 1, 0);
-        sum.assign(n + 1, 0);
-        add.assign(n + 1, 0);
-        rev.assign(n + 1, 0);
+    LCT(int n = 0) : ch(n + 1), fa(n + 1), siz(n + 1, 1),
+                     rev(n + 1), val(n + 1), sum(n + 1), tag(n + 1) {
         siz[0] = 0;
     }
 
-    void makeroot(int x)
-    {
-        access(x);
-        splay(x);
-        apply_rev(x);
+    bool isroot(int u) {
+        return ch[fa[u]][0] != u && ch[fa[u]][1] != u;
     }
 
-    int findroot(int x)
-    {
-        access(x);
-        splay(x);
-        push_down(x);
-        while (ch[x][0])
-        {
-            x = ch[x][0];
-            push_down(x);
-        }
-        splay(x);
-        return x;
+    void pull(int u) {
+        int l = ch[u][0], r = ch[u][1];
+        siz[u] = siz[l] + siz[r] + 1;
+        sum[u] = sum[l] + val[u] + sum[r];
     }
 
-    bool connected(int x, int y)
-    {
-        if (x == y)
-        {
-            return true;
-        }
-        return findroot(x) == findroot(y);
-    }
-
-    void split(int x, int y)
-    {
-        makeroot(x);
-        access(y);
-        splay(y);
-    }
-
-    bool link(int x, int y)
-    {
-        makeroot(x);
-        if (findroot(y) == x)
-        {
-            return false;
-        }
-        fa[x] = y;
-        return true;
-    }
-
-    bool cut(int x, int y)
-    {
-        split(x, y);
-        if (ch[y][0] != x || ch[x][1])
-        {
-            return false;
-        }
-        ch[y][0] = 0;
-        fa[x] = 0;
-        push_up(y);
-        return true;
-    }
-
-    void set_val(int x, ll v)
-    {
-        access(x);
-        splay(x);
-        val[x] = v;
-        push_up(x);
-    }
-
-    void path_add(int x, int y, ll v)
-    {
-        split(x, y);
-        apply_add(y, v);
-    }
-
-    ll path_sum(int x, int y)
-    {
-        split(x, y);
-        return sum[y];
-    }
-private:
-    bool is_root(int x) const
-    {
-        int f = fa[x];
-        return ch[f][0] != x && ch[f][1] != x;
-    }
-
-    void push_up(int x)
-    {
-        siz[x] = siz[ch[x][0]] + siz[ch[x][1]] + 1;
-        sum[x] = sum[ch[x][0]] + sum[ch[x][1]] + val[x];
-    }
-
-    void apply_rev(int x)
-    {
-        if (!x)
-        {
-            return;
-        }
-        swap(ch[x][0], ch[x][1]);
-        rev[x] ^= 1;
-    }
-
-    void apply_add(int x, ll v)
-    {
-        if (!x)
-        {
-            return;
-        }
-        val[x] += v;
-        sum[x] += v * siz[x];
-        add[x] += v;
-    }
-
-    void push_down(int x)
-    {
-        if (rev[x])
-        {
-            apply_rev(ch[x][0]);
-            apply_rev(ch[x][1]);
-            rev[x] = 0;
-        }
-        if (add[x])
-        {
-            apply_add(ch[x][0], add[x]);
-            apply_add(ch[x][1], add[x]);
-            add[x] = 0;
+    void apply(int u, long long w, bool r = false) {
+        if (u) {
+            val[u] += w;
+            sum[u] += w * siz[u];
+            tag[u] += w;
+            if (r) {
+                swap(ch[u][0], ch[u][1]);
+                rev[u] ^= 1;
+            }
         }
     }
 
-    void rotate(int x)
-    {
-        int y = fa[x];
-        int z = fa[y];
-        int k = (ch[y][1] == x);
-        int w = ch[x][k ^ 1];
-        if (!is_root(y))
-        {
-            ch[z][ch[z][1] == y] = x;
+    void push(int u) {
+        for (int v : ch[u]) {
+            apply(v, tag[u], rev[u]);
         }
-        fa[x] = z;
-        ch[x][k ^ 1] = y;
-        fa[y] = x;
-        ch[y][k] = w;
-        if (w)
-        {
-            fa[w] = y;
-        }
-        push_up(y);
-        push_up(x);
+        tag[u] = 0;
+        rev[u] = 0;
     }
 
-    void splay(int x)
-    {
-        int top = 0;
-        int y = x;
-        stk[++top] = y;
-        while (!is_root(y))
-        {
-            stk[++top] = y = fa[y];
+    void down(int u) {
+        if (!isroot(u)) {
+            down(fa[u]);
         }
-        while (top)
-        {
-            push_down(stk[top--]);
+        push(u);
+    }
+
+    void rotate(int u) {
+        int v = fa[u], p = fa[v], d = (ch[v][1] == u);
+        int w = ch[u][d ^ 1];
+        if (!isroot(v)) {
+            ch[p][ch[p][1] == v] = u;
         }
-        while (!is_root(x))
-        {
-            int y = fa[x];
-            int z = fa[y];
-            if (!is_root(y))
-            {
-                if ((ch[y][1] == x) == (ch[z][1] == y))
-                {
-                    rotate(y);
-                }
-                else
-                {
-                    rotate(x);
+        fa[u] = p;
+        ch[v][d] = w;
+        if (w) {
+            fa[w] = v;
+        }
+        ch[u][d ^ 1] = v;
+        fa[v] = u;
+        pull(v);
+        pull(u);
+    }
+
+    void splay(int u) {
+        down(u);
+        while (!isroot(u)) {
+            int v = fa[u], p = fa[v];
+            if (!isroot(v)) {
+                if ((ch[v][1] == u) == (ch[p][1] == v)) {
+                    rotate(v);
+                } else {
+                    rotate(u);
                 }
             }
-            rotate(x);
+            rotate(u);
         }
     }
 
-    void access(int x)
-    {
-        for (int y = 0; x; x = fa[y = x])
-        {
-            splay(x);
-            ch[x][1] = y;
-            push_up(x);
+    void access(int u) {
+        for (int v = 0, p = u; p; v = p, p = fa[p]) {
+            splay(p);
+            ch[p][1] = v;
+            pull(p);
         }
+        splay(u);
+    }
+
+    void makeroot(int u) {
+        access(u);
+        apply(u, 0, true);
+    }
+
+    int findroot(int u) {
+        access(u);
+        push(u);
+        while (ch[u][0]) {
+            u = ch[u][0];
+            push(u);
+        }
+        splay(u);
+        return u;
+    }
+
+    bool connected(int u, int v) {
+        return findroot(u) == findroot(v);
+    }
+
+    void split(int u, int v) {
+        makeroot(u);
+        access(v);
+    }
+
+    bool link(int u, int v) {
+        makeroot(u);
+        if (findroot(v) == u) {
+            return false;
+        }
+        fa[u] = v;
+        return true;
+    }
+
+    bool cut(int u, int v) {
+        split(u, v);
+        if (ch[v][0] != u || ch[u][1]) {
+            return false;
+        }
+        ch[v][0] = 0;
+        fa[u] = 0;
+        pull(v);
+        return true;
+    }
+
+    void set_val(int u, long long w) {
+        access(u);
+        val[u] = w;
+        pull(u);
+    }
+
+    void path_add(int u, int v, long long w) {
+        split(u, v);
+        apply(v, w);
+    }
+
+    long long path_sum(int u, int v) {
+        split(u, v);
+        return sum[v];
     }
 };

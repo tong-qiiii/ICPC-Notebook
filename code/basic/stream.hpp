@@ -2,115 +2,115 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-inline vector<string> split(const string &s, char delim,
-                            bool keep_tail = false)
-{
-    stringstream ss(s);
-    vector<string> res;
-    string t;
-    while (getline(ss, t, delim)) res.push_back(t);
-    if (keep_tail && (s.empty() || s.back() == delim)) res.push_back("");
-    return res;
-}
-
-inline vector<string> split(const string &s, const string &delim)
-{
-    if (delim.empty()) return {s};
-    vector<string> res;
-    size_t st = 0;
-    while (true)
-    {
-        size_t p = s.find(delim, st);
-        if (p == string::npos)
-        {
-            res.push_back(s.substr(st));
-            return res;
+vector<string> split(const string &s, const string &d) {
+    vector<string> a(1);
+    if (d.empty()) {
+        a.push_back(s);
+        return a;
+    }
+    size_t l = 0;
+    while (true) {
+        size_t r = s.find(d, l);
+        a.push_back(s.substr(l, r - l));
+        if (r == string::npos) {
+            break;
         }
-        res.push_back(s.substr(st, p - st));
-        st = p + delim.size();
+        l = r + d.size();
     }
+    return a;
 }
 
-inline vector<string> split_words(const string &s)
-{
-    stringstream ss(s);
-    vector<string> res;
+vector<string> split(const string &s, char c, bool tail = false) {
+    vector<string> a = split(s, string(1, c));
+    if (!tail && a.back().empty()) {
+        a.pop_back();
+    }
+    return a;
+}
+
+vector<string> words(const string &s) {
+    istringstream in(s);
+    vector<string> a(1);
     string t;
-    while (ss >> t) res.push_back(t);
-    return res;
-}
-
-inline vector<ll> read_numbers(string s, const string &delims = "")
-{
-    for (char &c : s)
-    {
-        if (delims.find(c) != string::npos) c = ' ';
+    while (in >> t) {
+        a.push_back(t);
     }
-    stringstream ss(s);
-    vector<ll> res;
-    ll v;
-    while (ss >> v) res.push_back(v);
-    return res;
+    return a;
 }
 
-// 完整的十进制 ll，允许首尾空白；失败不修改 ans。
-inline bool parse_int(const string &s, ll &ans)
-{
-    stringstream ss(s);
-    ll v;
-    char c;
-    if (!(ss >> v) || (ss >> c)) return false;
-    ans = v;
+vector<ll> nums(string s, const string &d = "") {
+    for (char &c : s) {
+        if (d.find(c) != string::npos) {
+            c = ' ';
+        }
+    }
+    istringstream in(s);
+    vector<ll> a(1);
+    ll x;
+    while (in >> x) {
+        a.push_back(x);
+    }
+    return a;
+}
+
+bool parse(const string &s, ll &x) {
+    istringstream in(s);
+    ll y;
+    if (!(in >> y)) {
+        return false;
+    }
+    in >> ws;
+    if (!in.eof()) {
+        return false;
+    }
+    x = y;
     return true;
 }
 
-inline bool is_integer(const string &s)
-{
-    ll v;
-    return parse_int(s, v);
+bool is_int(const string &s) {
+    ll x;
+    return parse(s, x);
 }
 
-inline vector<ll> split_int(const string &s, char delim,
-                            bool keep_tail = false)
-{
-    vector<ll> res;
-    for (const string &t : split(s, delim, keep_tail))
-    {
-        ll v;
-        if (!parse_int(t, v)) throw invalid_argument("split_int");
-        res.push_back(v);
+vector<ll> split_int(const string &s, char c, bool tail = false) {
+    vector<string> b = split(s, c, tail);
+    vector<ll> a(1);
+    for (int i = 1; i < int(b.size()); ++i) {
+        ll x;
+        if (!parse(b[i], x)) {
+            throw invalid_argument("invalid integer");
+        }
+        a.push_back(x);
     }
-    return res;
+    return a;
 }
 
-// 提取整数片段；符号仅在紧邻数字时生效，不解析小数或科学计数法。
-inline vector<ll> parse_numbers(const string &s,
-                                bool signed_value = true)
-{
-    auto digit = [](char c)
-    {
-        return c >= '0' && c <= '9';
-    };
-    vector<ll> res;
-    for (size_t i = 0; i < s.size();)
-    {
-        bool sign = signed_value && (s[i] == '-' || s[i] == '+');
-        if (!digit(s[i]) &&
-            !(sign && i + 1 < s.size() && digit(s[i + 1])))
-        {
-            i++;
+vector<ll> extract(const string &s, bool sign = true) {
+    vector<ll> a(1);
+    for (size_t i = 0; i < s.size(); ) {
+        size_t j = i;
+        if (sign && (s[j] == '+' || s[j] == '-')) {
+            ++j;
+        }
+        if (j == s.size() || !isdigit((unsigned char)s[j])) {
+            ++i;
             continue;
         }
-        size_t j = i + sign;
-        while (j < s.size() && digit(s[j])) j++;
-        ll v;
-        if (!parse_int(s.substr(i, j - i), v))
-            throw out_of_range("parse_numbers");
-        res.push_back(v);
+        while (j < s.size() && isdigit((unsigned char)s[j])) {
+            ++j;
+        }
+        a.push_back(stoll(s.substr(i, j - i)));
         i = j;
     }
-    return res;
+    return a;
 }

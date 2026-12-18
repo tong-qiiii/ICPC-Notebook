@@ -2,36 +2,37 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-inline vector<ll> monotone_queue_dp(const vector<ll> &a, int k)
-{
-    const ll INF = LLONG_MAX / 4;
+int n, k;
+vector<ll> a, dp;
+vector<int> q;
 
-    int n = (int)a.size() - 1;
-    vector<ll> dp(n + 1, INF);
-    assert(k >= 1);
+ll f(int j) {
+    return dp[j];
+}
 
-    deque<int> q;
-    dp[0] = 0;
-    q.push_back(0);
-
-    for (int i = 1; i <= n; ++i)
-    {
-        while (!q.empty() && q.front() < i - k)
-        {
-            q.pop_front();
+void monotone_queue_dp() {
+    dp.assign(n + 1, 0);
+    q.resize(n + 2);
+    int l = 1, r = 1;
+    q[1] = 0;
+    for (int i = 1; i <= n; i++) {
+        while (q[l] < i - k) {
+            l++;
         }
-
-        dp[i] = dp[q.front()] + a[i];
-
-        while (!q.empty() && dp[q.back()] >= dp[i])
-        {
-            q.pop_back();
+        dp[i] = a[i] + f(q[l]);
+        while (l <= r && f(q[r]) >= f(i)) {
+            r--;
         }
-        q.push_back(i);
+        q[++r] = i;
     }
-
-    return dp;
 }

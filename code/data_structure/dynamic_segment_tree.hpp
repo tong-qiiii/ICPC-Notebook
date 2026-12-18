@@ -2,150 +2,81 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct DynSeg
-{
+struct DynSeg {
+    struct Node {
+        int lc, tag;
+        long long sum;
 
-    struct Node
-    {
-        int lc = 0;
-        int rc = 0;
-        ll sum = 0;
-        int tag = -1;
+        Node(long long sum = 0) : lc(0), tag(1), sum(sum) {}
     };
 
-    ll n = 0;
-    int root = 0;
-    std::vector<Node> tr;
+    long long n;
+    vector<Node> tr;
 
-    DynSeg() = default;
+    DynSeg(long long n = 0) : n(n), tr{Node(), Node(n)} {}
 
-    DynSeg(ll n)
-    {
-        init(n);
+    void apply(int p, long long len, int v) {
+        tr[p].sum = len * v;
+        tr[p].tag = v;
     }
 
-    void init(ll n_)
-    {
-        n = n_;
-        tr.assign(1, Node{});
-        root = n ? new_node(1, n, 1) : 0;
+    void push(int p, long long l, long long r) {
+        long long m = l + (r - l) / 2;
+        if (!tr[p].lc) {
+            tr[p].lc = tr.size();
+            tr.resize(tr.size() + 2);
+        }
+        if (tr[p].tag != -1) {
+            apply(tr[p].lc, m - l + 1, tr[p].tag);
+            apply(tr[p].lc + 1, r - m, tr[p].tag);
+            tr[p].tag = -1;
+        }
     }
 
-    void assign(ll ql, ll qr, int value)
-    {
-        if (!root)
-        {
+    void pull(int p) {
+        tr[p].sum = tr[tr[p].lc].sum + tr[tr[p].lc + 1].sum;
+    }
+
+    void modify(int p, long long l, long long r,
+                long long ql, long long qr, int v) {
+        if (tr[p].tag == v || (ql <= l && r <= qr)) {
+            apply(p, r - l + 1, v);
             return;
         }
-
-        ql = std::max(ql, 1LL);
-        qr = std::min(qr, n);
-        if (ql > qr)
-        {
-            return;
+        push(p, l, r);
+        long long m = l + (r - l) / 2;
+        if (ql <= m) {
+            modify(tr[p].lc, l, m, ql, qr, v);
         }
-
-        root = assign_impl(root, 1, n, ql, qr, value);
-    }
-
-    ll remain() const
-    {
-        return root ? tr[root].sum : 0;
-    }
-
-    ll occupied() const
-    {
-        return n - remain();
-    }
-
-  private:
-    int new_node(ll l, ll r, int value)
-    {
-        tr.push_back(Node{});
-        int p = (int)tr.size() - 1;
-        tr[p].sum = value * (r - l + 1);
-        tr[p].tag = value;
-        return p;
-    }
-
-    void apply(int p, ll l, ll r, int value)
-    {
-        tr[p].sum = value * (r - l + 1);
-        tr[p].tag = value;
-    }
-
-    void push_down(int p, ll l, ll r)
-    {
-        if (tr[p].tag == -1 || l == r)
-        {
-            return;
+        if (qr > m) {
+            modify(tr[p].lc + 1, m + 1, r, ql, qr, v);
         }
-
-        ll mid = l + (r - l) / 2;
-        int tag = tr[p].tag;
-
-        int lc = tr[p].lc;
-        int rc = tr[p].rc;
-
-        if (!lc)
-        {
-            lc = new_node(l, mid, tag);
-        }
-        else
-        {
-            apply(lc, l, mid, tag);
-        }
-
-        if (!rc)
-        {
-            rc = new_node(mid + 1, r, tag);
-        }
-        else
-        {
-            apply(rc, mid + 1, r, tag);
-        }
-
-        tr[p].lc = lc;
-        tr[p].rc = rc;
-        tr[p].tag = -1;
-    }
-
-    void pull(int p)
-    {
-        tr[p].sum = tr[tr[p].lc].sum + tr[tr[p].rc].sum;
-    }
-
-    int assign_impl(int p, ll l, ll r, ll ql, ll qr, int value)
-    {
-        if (!p)
-        {
-            p = new_node(l, r, 1);
-        }
-
-        if (ql <= l && r <= qr)
-        {
-            apply(p, l, r, value);
-            return p;
-        }
-
-        push_down(p, l, r);
-
-        ll mid = l + (r - l) / 2;
-
-        if (ql <= mid)
-        {
-            tr[p].lc = assign_impl(tr[p].lc, l, mid, ql, qr, value);
-        }
-
-        if (qr > mid)
-        {
-            tr[p].rc = assign_impl(tr[p].rc, mid + 1, r, ql, qr, value);
-        }
-
         pull(p);
-        return p;
+    }
+
+    void assign(long long l, long long r, int v) {
+        l = max(l, 1LL);
+        r = min(r, n);
+        if (l <= r) {
+            modify(1, 1, n, l, r, v);
+        }
+    }
+
+    long long remain() const {
+        return tr[1].sum;
+    }
+
+    long long occupied() const {
+        return n - remain();
     }
 };

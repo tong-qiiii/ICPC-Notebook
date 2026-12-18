@@ -2,72 +2,51 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-template <class Cost> ll wqs(int n, int K, ll LIM, Cost cost)
-{
-    struct State
-    {
-        ll val;
-        int cnt;
-    };
+int n, k;
+vector<ll> s;
+vector<i128> dp;
+vector<int> cnt;
 
-    auto better = [](const State &a, const State &b)
-    {
-        if (a.val != b.val)
-        {
-            return a.val < b.val;
-        }
-        return a.cnt > b.cnt;
-    };
+ll cost(int l, int r) {
+    ll x = s[r] - s[l - 1];
+    return x * x;
+}
 
-    auto check = [&](ll lambda)
-    {
-        const ll INF = 1LL << 62;
-
-        vector<State> dp(n + 1, {INF, -1000000000});
-        dp[0] = {0, 0};
-
-        for (int i = 1; i <= n; ++i)
-        {
-            for (int j = 0; j < i; ++j)
-            {
-                if (dp[j].val >= INF / 2)
-                {
-                    continue;
-                }
-
-                State cur{dp[j].val + cost(j + 1, i) + lambda,
-                          dp[j].cnt + 1};
-
-                if (better(cur, dp[i]))
-                {
-                    dp[i] = cur;
-                }
+void check(ll w) {
+    dp.assign(n + 1, 0);
+    cnt.assign(n + 1, 0);
+    for (int i = 1; i <= n; i++) {
+        for (int j = 0; j < i; j++) {
+            i128 v = dp[j] + cost(j + 1, i) + w;
+            int c = cnt[j] + 1;
+            if (j == 0 || v < dp[i] || (v == dp[i] && c > cnt[i])) {
+                dp[i] = v;
+                cnt[i] = c;
             }
         }
+    }
+}
 
-        return dp[n];
-    };
-
-    ll lo = -LIM, hi = LIM;
-
-    while (lo < hi)
-    {
-        ll mid = lo + (ll)(((__int128)hi - lo + 1) / 2);
-
-        if (check(mid).cnt >= K)
-        {
-            lo = mid;
-        }
-        else
-        {
-            hi = mid - 1;
+ll wqs(ll l, ll r) {
+    while (l < r) {
+        ll mid = l + (i128(r) - l + 1) / 2;
+        check(mid);
+        if (cnt[n] >= k) {
+            l = mid;
+        } else {
+            r = mid - 1;
         }
     }
-
-    State res = check(lo);
-    ll ans = (ll)((__int128)res.val - (__int128)lo * K);
-    return ans;
+    check(l);
+    return dp[n] - i128(l) * k;
 }

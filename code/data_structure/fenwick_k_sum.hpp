@@ -2,173 +2,73 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct FenwickKSum
-{
+struct FenwickKSum {
+    using ll = long long;
+    using i128 = __int128;
 
-    int n = 0;
-    vector<ll> val;
-    vector<ll> bit_cnt;
-    vector<ll> bit_sum;
+    int n, pw;
+    ll cnt;
+    i128 sum;
+    vector<ll> a, c;
+    vector<i128> s;
 
-    FenwickKSum() = default;
-
-    FenwickKSum(vector<ll> values)
-    {
-        init(std::move(values));
-    }
-
-    void init(vector<ll> values)
-    {
-        sort(values.begin(), values.end());
-        values.erase(unique(values.begin(), values.end()), values.end());
-
-        val = std::move(values);
-        n = (int)val.size();
-
-        bit_cnt.assign(n + 1, 0);
-        bit_sum.assign(n + 1, 0);
-    }
-
-    void modify(ll x, ll delta)
-    {
-        int p = get_id(x);
-
-        for (int i = p; i <= n; i += i & -i)
-        {
-            bit_cnt[i] += delta;
-            bit_sum[i] += delta * x;
+    FenwickKSum(vector<ll> v = {0})
+        : n(0), pw(1), cnt(0), sum(0), a(std::move(v)), c(), s() {
+        sort(a.begin() + 1, a.end());
+        a.erase(unique(a.begin() + 1, a.end()), a.end());
+        n = (int)a.size() - 1;
+        c.resize(n + 1);
+        s.resize(n + 1);
+        while (pw <= n / 2) {
+            pw *= 2;
         }
     }
 
-    void insert(ll x)
-    {
-        modify(x, 1);
-    }
-
-    void erase(ll x)
-    {
-        modify(x, -1);
-    }
-
-    ll size() const
-    {
-        return prefix_cnt(n);
-    }
-
-    ll sum() const
-    {
-        return prefix_sum(n);
-    }
-
-    ll count_le(ll x) const
-    {
-        int p = upper_bound(val.begin(), val.end(), x) - val.begin();
-
-        return prefix_cnt(p);
-    }
-
-    ll sum_le(ll x) const
-    {
-        int p = upper_bound(val.begin(), val.end(), x) - val.begin();
-
-        return prefix_sum(p);
-    }
-
-    ll kth(ll k) const
-    {
-        int p = kth_id(k);
-        return val[p - 1];
-    }
-
-    ll sum_k(ll k) const
-    {
-        if (k == 0)
-        {
-            return 0;
+    void modify(ll x, ll d = 1) {
+        cnt += d;
+        sum += (i128)x * d;
+        int p = lower_bound(a.begin() + 1, a.end(), x) - a.begin();
+        for (int i = p; i <= n; i += i & -i) {
+            c[i] += d;
+            s[i] += (i128)x * d;
         }
+    }
 
-        int p = 0;
+    pair<ll, i128> prefix(ll x) const {
+        int p = upper_bound(a.begin() + 1, a.end(), x) - a.begin() - 1;
         ll cnt = 0;
-        ll res = 0;
-
-        for (int d = highest_pow2(); d; d >>= 1)
-        {
-            int q = p + d;
-
-            if (q <= n && cnt + bit_cnt[q] < k)
-            {
-                p = q;
-                cnt += bit_cnt[q];
-                res += bit_sum[q];
-            }
+        i128 ans = 0;
+        for (int i = p; i > 0; i -= i & -i) {
+            cnt += c[i];
+            ans += s[i];
         }
-
-        // p 是满足 prefix_cnt(p) < k 的最大位置，
-        // 第 k 小位于 p + 1。
-        return res + (k - cnt) * val[p];
+        return {cnt, ans};
     }
 
-  private:
-    int get_id(ll x) const
-    {
-        return (int)(lower_bound(val.begin(), val.end(), x) - val.begin()) +
-               1;
-    }
-
-    ll prefix_cnt(int p) const
-    {
-        ll res = 0;
-
-        for (; p; p -= p & -p)
-        {
-            res += bit_cnt[p];
+    pair<ll, i128> query(ll k) const {
+        if (k == 0) {
+            return {0, 0};
         }
-
-        return res;
-    }
-
-    ll prefix_sum(int p) const
-    {
-        ll res = 0;
-
-        for (; p; p -= p & -p)
-        {
-            res += bit_sum[p];
-        }
-
-        return res;
-    }
-
-    int highest_pow2() const
-    {
-        int d = 1;
-
-        while (d <= n / 2)
-        {
-            d <<= 1;
-        }
-
-        return d;
-    }
-
-    int kth_id(ll k) const
-    {
         int p = 0;
-
-        for (int d = highest_pow2(); d; d >>= 1)
-        {
+        i128 ans = 0;
+        for (int d = pw; d > 0; d >>= 1) {
             int q = p + d;
-
-            if (q <= n && bit_cnt[q] < k)
-            {
+            if (q <= n && c[q] < k) {
                 p = q;
-                k -= bit_cnt[q];
+                k -= c[q];
+                ans += s[q];
             }
         }
-
-        return p + 1;
+        return {a[p + 1], ans + (i128)k * a[p + 1]};
     }
 };

@@ -2,49 +2,42 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-inline ll hamilton_path(const vector<vector<ll>> &w, int s, int t)
-{
-    const ll INF = LLONG_MAX / 4;
-    int n = w.size();
-    if (!n)
-    {
+const ll INF = LLONG_MAX / 4;
+int n;
+vector<vector<ll>> w, dp;
+
+void extend_path(int u, int mask) {
+    for (int v = 1; v <= n; v++) {
+        int b = 1 << (v - 1);
+        if ((mask & b) || w[u][v] >= INF / 2) {
+            continue;
+        }
+        dp[v][mask | b] = min(dp[v][mask | b], dp[u][mask] + w[u][v]);
+    }
+}
+
+ll hamilton_path(int s, int t) {
+    dp.assign(n + 1, vector<ll>(1 << n, INF));
+    if (n == 0) {
         return 0;
     }
-    assert(n <= 20);
-
-    int S = 1 << n;
-
-    vector<vector<ll>> dp(S, vector<ll>(n, INF));
-    dp[1 << s][s] = 0;
-
-    for (int mask = 0; mask < S; ++mask)
-    {
-        for (int u = 0; u < n; ++u)
-        {
-            if (!(mask >> u & 1) || dp[mask][u] == INF)
-            {
-                continue;
-            }
-
-            for (int v = 0; v < n; ++v)
-            {
-                if (mask >> v & 1)
-                {
-                    continue;
-                }
-                if (w[u][v] >= INF / 2)
-                {
-                    continue;
-                }
-
-                int nmask = mask | (1 << v);
-                dp[nmask][v] = min(dp[nmask][v], dp[mask][u] + w[u][v]);
+    dp[s][1 << (s - 1)] = 0;
+    for (int mask = 1; mask < (1 << n); mask++) {
+        for (int u = 1; u <= n; u++) {
+            if (dp[u][mask] != INF) {
+                extend_path(u, mask);
             }
         }
     }
-
-    return dp[S - 1][t];
+    return dp[t][(1 << n) - 1];
 }

@@ -2,118 +2,93 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-template <int MOD> struct Mint
-{
+struct Mint {
+    static constexpr int mod = 998244353;
     int v;
 
-    Mint(long long x = 0)
-    {
-        x %= MOD;
-        if (x < 0)
-        {
-            x += MOD;
+    Mint(ll x = 0) : v(x % mod) {
+        if (v < 0) {
+            v += mod;
         }
-        v = int(x);
     }
 
-    Mint &operator+=(const Mint &o)
-    {
-        long long x = (long long)v + o.v;
-        v = int(x >= MOD ? x - MOD : x);
+    Mint &operator+=(Mint a) {
+        ll x = (ll)v + a.v;
+        if (x >= mod) {
+            x -= mod;
+        }
+        v = x;
         return *this;
     }
 
-    Mint &operator-=(const Mint &o)
-    {
-        v -= o.v;
-        if (v < 0)
-        {
-            v += MOD;
+    Mint &operator-=(Mint a) {
+        v -= a.v;
+        if (v < 0) {
+            v += mod;
         }
         return *this;
     }
 
-    Mint &operator*=(const Mint &o)
-    {
-        v = (long long)v * o.v % MOD;
+    Mint &operator*=(Mint a) {
+        v = (ll)v * a.v % mod;
         return *this;
     }
 
-    Mint &operator/=(const Mint &o)
-    {
-        return *this *= o.inv();
+    Mint &operator/=(Mint a) {
+        return *this *= a.inv();
     }
 
-    Mint operator-() const
-    {
+    Mint operator-() const {
         return Mint(-v);
     }
 
-    Mint pow(long long b) const
-    {
-        Mint a = *this, res = 1;
-
-        while (b)
-        {
-            if (b & 1)
-            {
-                res *= a;
+    Mint pow(ll k) const {
+        Mint a = *this, ans = 1;
+        while (k > 0) {
+            if (k & 1) {
+                ans *= a;
             }
             a *= a;
-            b >>= 1;
+            k >>= 1;
         }
-
-        return res;
+        return ans;
     }
 
-    Mint inv() const
-    {
-        return pow(MOD - 2);
+    Mint inv() const {
+        return pow(mod - 2);
     }
 
-    friend Mint operator+(Mint a, const Mint &b)
-    {
+    friend Mint operator+(Mint a, Mint b) {
         return a += b;
     }
 
-    friend Mint operator-(Mint a, const Mint &b)
-    {
+    friend Mint operator-(Mint a, Mint b) {
         return a -= b;
     }
 
-    friend Mint operator*(Mint a, const Mint &b)
-    {
+    friend Mint operator*(Mint a, Mint b) {
         return a *= b;
     }
 
-    friend Mint operator/(Mint a, const Mint &b)
-    {
+    friend Mint operator/(Mint a, Mint b) {
         return a /= b;
     }
 
-    friend bool operator==(const Mint &a, const Mint &b)
-    {
+    friend bool operator==(Mint a, Mint b) {
         return a.v == b.v;
     }
 
-    friend bool operator!=(const Mint &a, const Mint &b)
-    {
+    friend bool operator!=(Mint a, Mint b) {
         return a.v != b.v;
-    }
-
-    friend ostream &operator<<(ostream &os, const Mint &x)
-    {
-        return os << x.v;
-    }
-
-    friend istream &operator>>(istream &is, Mint &x)
-    {
-        long long v;
-        is >> v;
-        x = Mint(v);
-        return is;
     }
 };

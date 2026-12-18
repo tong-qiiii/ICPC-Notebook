@@ -2,208 +2,103 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include "polygon.hpp"
-struct HalfPlane
-{
-    LineD l;
+struct HalfPlaneIntersection {
+    using P = complex<long double>;
+    using L = pair<P, P>;
 
-    HalfPlane() = default;
+    long double eps;
+    vector<L> h;
 
-    // 保留 a -> b 左侧
-    HalfPlane(PointD a, PointD b) : l(LineD::through(a, b))
-    {
+    HalfPlaneIntersection(long double eps = 1e-9L) : eps(eps), h(1) {}
+
+    long double cross(P a, P b) {
+        return imag(conj(a) * b);
     }
 
-    explicit HalfPlane(LineD l_) : l(l_)
-    {
+    void add(P a, P b) {
+        P v = (b - a) / abs(b - a);
+        h.push_back({a, v});
     }
 
-    // true <=> q 严格位于被删除的一侧
-    bool outside(PointD q) const
-    {
-        return sgn(cross(l.v, q - l.p)) < 0;
+    bool outside(L a, P p) {
+        return cross(a.second, p - a.first) < -eps;
+    }
+
+    P intersect(L a, L b) {
+        return a.first + a.second * (cross(b.first - a.first, b.second)
+            / cross(a.second, b.second));
+    }
+
+    long double angle(P v) {
+        long double a = arg(v);
+        if (a < 0) {
+            a += 2 * acosl(-1.0L);
+        }
+        return a;
+    }
+
+    vector<P> work() {
+        vector<L> a = h, q(h.size() + 1);
+        sort(a.begin() + 1, a.end(), [&](L x, L y) {
+            return angle(x.second) < angle(y.second);
+        });
+        int l = 1, r = 0;
+        for (int i = 1; i < (int)a.size(); i++) {
+            if (l <= r && abs(cross(q[r].second, a[i].second)) <= eps
+                && real(conj(q[r].second) * a[i].second) > 0) {
+                if (!outside(a[i], q[r].first)) {
+                    continue;
+                }
+                r--;
+            }
+            while (l < r && outside(a[i], intersect(q[r - 1], q[r]))) {
+                r--;
+            }
+            while (l < r && outside(a[i], intersect(q[l], q[l + 1]))) {
+                l++;
+            }
+            if (l <= r && abs(cross(q[r].second, a[i].second)) <= eps) {
+                return vector<P>(1);
+            }
+            q[++r] = a[i];
+        }
+        while (l < r && outside(q[l], intersect(q[r - 1], q[r]))) {
+            r--;
+        }
+        while (l < r && outside(q[r], intersect(q[l], q[l + 1]))) {
+            l++;
+        }
+        if (r - l + 1 < 3) {
+            return vector<P>(1);
+        }
+        q[r + 1] = q[l];
+        vector<P> p(1);
+        for (int i = l; i <= r; i++) {
+            P v = intersect(q[i], q[i + 1]);
+            if (p.size() == 1 || abs(p.back() - v) > eps) {
+                p.push_back(v);
+            }
+        }
+        if (p.size() > 2 && abs(p.back() - p[1]) <= eps) {
+            p.pop_back();
+        }
+        long double area = 0;
+        for (int i = 2; i + 1 < (int)p.size(); i++) {
+            area += cross(p[i] - p[1], p[i + 1] - p[1]);
+        }
+        if (area <= eps) {
+            return vector<P>(1);
+        }
+        return p;
     }
 };
-
-inline bool halfplane_parallel(const HalfPlane &a, const HalfPlane &b)
-{
-    return sgn(cross(a.l.v, b.l.v)) == 0;
-}
-
-inline bool halfplane_same_direction(const HalfPlane &a, const HalfPlane &b)
-{
-    return halfplane_parallel(a, b) && sgn(dot(a.l.v, b.l.v)) > 0;
-}
-
-// comparator 内不用 EPS，保证 strict weak ordering
-inline int halfplane_half(PointD v)
-{
-    return v.y < 0 || (v.y == 0 && v.x < 0);
-}
-
-inline bool halfplane_angle_less(const HalfPlane &a, const HalfPlane &b)
-{
-    int A = halfplane_half(a.l.v);
-    int B = halfplane_half(b.l.v);
-
-    if (A != B)
-    {
-        return A < B;
-    }
-
-    db c = cross(a.l.v, b.l.v);
-
-    if (c != 0)
-    {
-        return c > 0;
-    }
-
-    return false;
-}
-
-// pre:
-//   所有直线非退化
-//   若交集非空，则交集应有界
-inline vector<PointD> halfplane_intersection(vector<HalfPlane> h)
-{
-    if (h.empty())
-    {
-        return {};
-    }
-
-    sort(h.begin(), h.end(), halfplane_angle_less);
-
-    // 同方向只保留更严格的一条
-    vector<HalfPlane> a;
-
-    for (const HalfPlane &x : h)
-    {
-        if (!a.empty() && halfplane_same_direction(a.back(), x))
-        {
-
-            if (x.outside(a.back().l.p))
-            {
-                a.back() = x;
-            }
-        }
-        else
-        {
-            a.push_back(x);
-        }
-    }
-
-    deque<HalfPlane> q;
-
-    for (const HalfPlane &x : a)
-    {
-        while (q.size() >= 2)
-        {
-            if (halfplane_parallel(q[q.size() - 2], q.back()))
-            {
-                return {};
-            }
-
-            PointD p = line_intersection(q[q.size() - 2].l, q.back().l);
-
-            if (x.outside(p))
-            {
-                q.pop_back();
-            }
-            else
-            {
-                break;
-            }
-        }
-
-        while (q.size() >= 2)
-        {
-            if (halfplane_parallel(q[0], q[1]))
-            {
-                return {};
-            }
-
-            PointD p = line_intersection(q[0].l, q[1].l);
-
-            if (x.outside(p))
-            {
-                q.pop_front();
-            }
-            else
-            {
-                break;
-            }
-        }
-
-        if (!q.empty() && halfplane_parallel(q.back(), x))
-        {
-            return {};
-        }
-
-        q.push_back(x);
-    }
-
-    while (q.size() >= 3)
-    {
-        PointD p = line_intersection(q[q.size() - 2].l, q.back().l);
-
-        if (q.front().outside(p))
-        {
-            q.pop_back();
-        }
-        else
-        {
-            break;
-        }
-    }
-
-    while (q.size() >= 3)
-    {
-        PointD p = line_intersection(q[0].l, q[1].l);
-
-        if (q.back().outside(p))
-        {
-            q.pop_front();
-        }
-        else
-        {
-            break;
-        }
-    }
-
-    if (q.size() < 3)
-    {
-        return {};
-    }
-
-    vector<PointD> poly;
-
-    for (int i = 0; i < (int)q.size(); ++i)
-    {
-        const HalfPlane &A = q[i];
-        const HalfPlane &B = q[(i + 1) % q.size()];
-
-        if (halfplane_parallel(A, B))
-        {
-            return {};
-        }
-
-        poly.push_back(line_intersection(A.l, B.l));
-    }
-
-    db area2 = polygon_area2(poly);
-
-    if (sgn(area2) == 0)
-    {
-        return {};
-    }
-
-    if (sgn(area2) < 0)
-    {
-        reverse(poly.begin(), poly.end());
-    }
-
-    return poly;
-}

@@ -2,48 +2,53 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-inline pair<bool, ll> prim(const vector<vector<pair<int, ll>>>& g, int s = 1)
-{
-    int n = (int)g.size() - 1;
-    if (!n) return {true, 0};
-    assert(1 <= s && s <= n);
-    const ll INF = 1LL << 62;
+struct Prim {
+    int cnt;
+    i128 ans;
+    vector<vector<pair<int, ll>>> g;
+    vector<int> vis;
 
-    vector<ll> best(n + 1, INF);
-    vector<char> vis(n + 1, false);
+    Prim(int n = 0) : cnt(0), ans(0), g(n + 1), vis(n + 1) {}
 
-    priority_queue<pair<ll, int>, vector<pair<ll, int>>, greater<pair<ll, int>>> pq;
-
-    best[s] = 0;
-    pq.push({0, s});
-
-    int cnt = 0;
-    ll ans = 0;
-
-    while (!pq.empty())
-    {
-        auto [w, u] = pq.top();
-        pq.pop();
-
-        if (vis[u])
-            continue;
-
-        vis[u] = true;
-        ++cnt;
-        ans += w;
-
-        for (auto [v, cost] : g[u])
-        {
-            if (!vis[v] && best[v] > cost)
-            {
-                best[v] = cost;
-                pq.push({cost, v});
-            }
-        }
+    void add(int u, int v, ll w) {
+        g[u].push_back({v, w});
+        g[v].push_back({u, w});
     }
 
-    return {cnt == n, ans};
-}
+    bool work(int s = 1) {
+        vis.assign(g.size(), 0);
+        cnt = 0;
+        ans = 0;
+        if (g.size() <= 1) {
+            return true;
+        }
+        priority_queue<pair<ll, int>, vector<pair<ll, int>>, greater<pair<ll, int>>> q;
+        q.push({0, s});
+        while (!q.empty()) {
+            auto [w, u] = q.top();
+            q.pop();
+            if (vis[u]) {
+                continue;
+            }
+            vis[u] = 1;
+            ++cnt;
+            ans += w;
+            for (auto [v, w] : g[u]) {
+                if (!vis[v]) {
+                    q.push({w, v});
+                }
+            }
+        }
+        return cnt == (int)g.size() - 1;
+    }
+};

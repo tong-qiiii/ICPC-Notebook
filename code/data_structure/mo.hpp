@@ -2,65 +2,58 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct Query
-{
-    int l, r, id;
-};
+struct Mo {
+    using T = long long;
+    vector<T> ans;
 
-template <class Add, class Del>
-vector<ll> mo(int n, vector<Query> q, ll &now, Add add, Del del)
-{
-    int m = (int)q.size();
-    int B = max(1, n / max(1, (int)sqrt(m)));
+    Mo(const vector<int> &a, const vector<pair<int, int>> &q) : ans(q.size()) {
+        T now = 0;
+        auto add = [&](int p) {
+            now += a[p];
+        };
+        auto del = [&](int p) {
+            now -= a[p];
+        };
 
-    sort(q.begin(), q.end(),
-         [&](const Query &A, const Query &B_)
-         {
-             int ba = (A.l - 1) / B;
-             int bb = (B_.l - 1) / B;
-
-             if (ba != bb)
-             {
-                 return ba < bb;
-             }
-
-             // 奇偶块优化
-             if (ba & 1)
-             {
-                 return A.r > B_.r;
-             }
-
-             return A.r < B_.r;
-         });
-
-    vector<ll> ans(m);
-
-    int L = 1, R = 0;
-
-    for (auto [l, r, id] : q)
-    {
-        while (L > l)
-        {
-            add(--L);
+        int n = (int)a.size() - 1, m = (int)q.size() - 1;
+        int B = max(1, int(n / sqrt(max(1, m))));
+        vector<array<int, 3>> ord;
+        for (int i = 1; i <= m; i++) {
+            auto [l, r] = q[i];
+            int b = (l - 1) / B;
+            if (b & 1) {
+                r = -r;
+            }
+            ord.push_back({b, r, i});
         }
-        while (R < r)
-        {
-            add(++R);
-        }
-        while (L < l)
-        {
-            del(L++);
-        }
-        while (R > r)
-        {
-            del(R--);
-        }
+        sort(ord.begin(), ord.end());
 
-        ans[id] = now;
+        int L = 1, R = 0;
+        for (auto [b, key, i] : ord) {
+            auto [l, r] = q[i];
+            while (L > l) {
+                add(--L);
+            }
+            while (R < r) {
+                add(++R);
+            }
+            while (L < l) {
+                del(L++);
+            }
+            while (R > r) {
+                del(R--);
+            }
+            ans[i] = now;
+        }
     }
-
-    return ans;
-}
+};

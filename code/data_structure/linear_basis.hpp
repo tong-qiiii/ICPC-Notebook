@@ -2,182 +2,102 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct Basis
-{
-    static constexpr int LOG = 62;
+struct Basis {
+    int cnt;
+    vector<ll> b;
 
-    long long basis[LOG + 1]{};
-    vector<long long> vec;
-    int cnt = 0;
-    bool ready = false;
+    Basis() : cnt(0), b(64) {}
 
-    Basis()
-    {
-        init();
-    }
-
-    void init()
-    {
-        fill(basis, basis + LOG + 1, 0);
-        vec.clear();
-        cnt = 0;
-        ready = false;
-    }
-
-    bool insert(long long x)
-    {
-        ready = false;
-
-        for (int i = LOG; i >= 0; --i)
-        {
-            if (!((x >> i) & 1))
-            {
+    bool insert(ll x) {
+        for (int i = 63; i >= 1; i--) {
+            if (!(x >> (i - 1) & 1)) {
                 continue;
             }
-
-            if (!basis[i])
-            {
-                basis[i] = x;
-                ++cnt;
+            if (!b[i]) {
+                b[i] = x;
+                cnt++;
                 return true;
             }
-
-            x ^= basis[i];
+            x ^= b[i];
         }
-
         return false;
     }
 
-    bool contains(long long x) const
-    {
-        for (int i = LOG; i >= 0; --i)
-        {
-            if (!((x >> i) & 1))
-            {
-                continue;
-            }
-
-            if (!basis[i])
-            {
-                return false;
-            }
-
-            x ^= basis[i];
-        }
-
-        return true;
+    bool contains(ll x) const {
+        return rank(x) != -1;
     }
 
-    long long max_xor(long long x = 0) const
-    {
-        for (int i = LOG; i >= 0; --i)
-        {
-            x = max(x, x ^ basis[i]);
+    ll max_xor(ll x = 0) const {
+        for (int i = 63; i >= 1; i--) {
+            x = max(x, x ^ b[i]);
         }
-
         return x;
     }
 
-    long long min_nonzero() const
-    {
-        for (int i = 0; i <= LOG; ++i)
-        {
-            if (basis[i])
-            {
-                return basis[i];
+    ll min_nonzero() const {
+        for (int i = 1; i <= 63; i++) {
+            if (b[i]) {
+                return b[i];
             }
         }
-
         return 0;
     }
 
-    void merge(const Basis &other)
-    {
-        for (int i = 0; i <= LOG; ++i)
-        {
-            if (other.basis[i])
-            {
-                insert(other.basis[i]);
+    void merge(const Basis &other) {
+        for (int i = 1; i <= 63; i++) {
+            insert(other.b[i]);
+        }
+    }
+
+    void rebuild() {
+        for (int i = 1; i <= 63; i++) {
+            for (int j = i - 1; j >= 1; j--) {
+                b[i] = min(b[i], b[i] ^ b[j]);
             }
         }
     }
 
-    void rebuild()
-    {
-        for (int i = LOG; i >= 0; --i)
-        {
-            if (!basis[i])
-            {
-                continue;
-            }
-
-            for (int j = i - 1; j >= 0; --j)
-            {
-                if ((basis[i] >> j) & 1)
-                {
-                    basis[i] ^= basis[j];
-                }
-            }
-        }
-
-        vec.clear();
-        for (int i = 0; i <= LOG; ++i)
-        {
-            if (basis[i])
-            {
-                vec.push_back(basis[i]);
-            }
-        }
-
-        ready = true;
-    }
-
-    unsigned long long distinct() const
-    {
+    ull distinct() const {
         return 1ULL << cnt;
     }
 
-    long long kth(unsigned long long k) const
-    {
-        if (!ready || k >= (1ULL << cnt))
-        {
+    ll kth(ull k) const {
+        if (k >= distinct()) {
             return -1;
         }
-
-        long long res = 0;
-
-        for (int i = 0; i < cnt; ++i)
-        {
-            if ((k >> i) & 1)
-            {
-                res ^= vec[i];
+        ll ans = 0;
+        for (int i = 1; i <= 63; i++) {
+            if (b[i]) {
+                if (k & 1) {
+                    ans ^= b[i];
+                }
+                k >>= 1;
             }
         }
-
-        return res;
+        return ans;
     }
 
-    long long rank(long long x) const
-    {
-        if (!ready || !contains(x))
-        {
-            return -1;
-        }
-
-        long long res = 0;
-
-        for (int i = cnt - 1; i >= 0; --i)
-        {
-            if ((x ^ vec[i]) < x)
-            {
-                x ^= vec[i];
-                res |= 1LL << i;
+    ll rank(ll x) const {
+        ll ans = 0;
+        for (int i = 63; i >= 1; i--) {
+            if (b[i]) {
+                ans = ans * 2 + ((x ^ b[i]) < x);
+                x = min(x, x ^ b[i]);
             }
         }
-
-        return res;
+        if (x) {
+            return -1;
+        }
+        return ans;
     }
 };

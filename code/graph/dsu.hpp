@@ -2,53 +2,55 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct DSU
-{
+struct DSU {
     vector<int> fa, siz;
 
-    DSU(int n = 0)
-    {
-        init(n);
-    }
-
-    void init(int n)
-    {
-        fa.resize(n + 1);
-        siz.assign(n + 1, 1);
+    DSU(int n = 0) : fa(n + 1), siz(n + 1, 1) {
         iota(fa.begin(), fa.end(), 0);
     }
 
-    int find(int x)
-    {
-        return fa[x] == x ? x : fa[x] = find(fa[x]);
+    void init(int n) {
+        fa.resize(n + 1);
+        iota(fa.begin(), fa.end(), 0);
+        siz.assign(n + 1, 1);
     }
 
-    bool merge(int x, int y)
-    {
-        x = find(x);
-        y = find(y);
+    int find(int u) {
+        if (fa[u] == u) {
+            return u;
+        }
+        return fa[u] = find(fa[u]);
+    }
 
-        if (x == y)
+    bool merge(int u, int v) {
+        u = find(u);
+        v = find(v);
+        if (u == v) {
             return false;
-
-        if (siz[x] < siz[y])
-            swap(x, y);
-
-        fa[y] = x;
-        siz[x] += siz[y];
+        }
+        if (siz[u] < siz[v]) {
+            swap(u, v);
+        }
+        fa[v] = u;
+        siz[u] += siz[v];
         return true;
     }
 
-    bool same(int x, int y)
-    {
-        return find(x) == find(y);
+    bool same(int u, int v) {
+        return find(u) == find(v);
     }
 
-    int size(int x)
-    {
-        return siz[find(x)];
+    int size(int u) {
+        return siz[find(u)];
     }
 };

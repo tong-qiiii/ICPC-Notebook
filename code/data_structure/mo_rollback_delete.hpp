@@ -2,103 +2,71 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct Query
-{
-    int l, r, id;
-};
+struct MoRollbackDelete {
+    vector<int> ans;
 
-template <class Init, class Del, class Undo>
-vector<ll> mo_rollback_delete(int n, vector<Query> q, ll &now, Init init,
-                              Del del, Undo rollback)
-{
-    int m = (int)q.size();
-    int B = max(1, n / max(1, (int)sqrt(m)));
+    MoRollbackDelete(const vector<int> &a, const vector<pair<int, int>> &q)
+        : ans(q.size()) {
+        int n = (int)a.size() - 1, m = (int)q.size() - 1;
+        int B = max(1, int(n / sqrt(max(1, m))));
+        vector<vector<array<int, 3>>> ord((n + B - 1) / B + 1);
+        for (int i = 1; i <= m; i++) {
+            auto [l, r] = q[i];
+            ord[(l - 1) / B + 1].push_back({r, l, i});
+        }
 
-    sort(q.begin(), q.end(),
-         [&](const Query &A, const Query &B_)
-         {
-             int ba = (A.l - 1) / B;
-             int bb = (B_.l - 1) / B;
-
-             if (ba != bb)
-             {
-                 return ba < bb;
-             }
-
-             // 同块 r 降序，右端点只向左删除
-             return A.r > B_.r;
-         });
-
-    vector<ll> ans(m);
-
-    init();
-
-    int last_block = -1;
-
-    int L = 1;
-    int R = n;
-
-    // 当前块基准状态 [block_l,n] 的答案
-    ll block_now = now;
-
-    for (auto [l, r, id] : q)
-    {
-        int b = (l - 1) / B;
-        int block_l = b * B + 1;
-
-        if (b != last_block)
-        {
-            if (last_block != -1)
-            {
-                // 恢复上一块右侧永久删除
-                while (R < n)
-                {
-                    rollback(++R);
-                }
-
-                now = block_now;
+        vector<int> cnt(n + 2);
+        for (int i = 1; i <= n; i++) {
+            cnt[a[i]]++;
+        }
+        int now = 1;
+        while (cnt[now]) {
+            now++;
+        }
+        auto del = [&](int p) {
+            if (--cnt[a[p]] == 0) {
+                now = min(now, a[p]);
             }
+        };
+        auto undo = [&](int p) {
+            cnt[a[p]]++;
+        };
 
-            last_block = b;
-
-            // 从上一块基准直接推进到新块
-            // L 整个算法过程中只向右
-            while (L < block_l)
-            {
+        int L = 1;
+        for (int b = 1; b < (int)ord.size(); b++) {
+            sort(ord[b].rbegin(), ord[b].rend());
+            while (L <= (b - 1) * B) {
                 del(L++);
             }
-
-            block_now = now;
-            R = n;
+            int base = now, R = n;
+            for (auto [r, l, i] : ord[b]) {
+                while (R > r) {
+                    del(R--);
+                }
+                int old = now;
+                for (int p = L; p < l; p++) {
+                    del(p);
+                }
+                ans[i] = now;
+                for (int p = l - 1; p >= L; p--) {
+                    undo(p);
+                }
+                now = old;
+            }
+            while (R < n) {
+                undo(++R);
+            }
+            now = base;
         }
-
-        // 同块 r 降序，右端点永久向左删除
-        while (R > r)
-        {
-            del(R--);
-        }
-
-        ll backup = now;
-
-        // 左端点临时删除
-        while (L < l)
-        {
-            del(L++);
-        }
-
-        ans[id] = now;
-
-        // 左端点严格逆序回滚
-        while (L > block_l)
-        {
-            rollback(--L);
-        }
-
-        now = backup;
     }
-
-    return ans;
-}
+};

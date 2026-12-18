@@ -2,138 +2,59 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct PAM
-{
-    static constexpr int A = 26;
+struct PAM {
+    int last;
+    vector<array<int, 26>> ch;
+    vector<int> s, len, fail, num, cnt, occ;
 
-    struct Node
-    {
-        array<int, A> nxt{};
-        int fail = 0;
-        int len = 0;
-        int suf_cnt = 0;
-
-        // cnt: 作为最长回文后缀的次数；occ: 总出现次数
-        long long cnt = 0, occ = 0;
-
-        Node(int len = 0) : len(len)
-        {
-        }
-    };
-
-    vector<Node> tr;
-    vector<int> s;
-    int last = 0;
-
-    PAM(int n = 0)
-    {
-        tr.reserve(n + 2);
-        s.reserve(n + 1);
-        init();
-    }
-
-    void init()
-    {
-        tr.clear();
-        tr.emplace_back(0);
-        tr.emplace_back(-1);
-
-        tr[0].fail = 1;
-        tr[1].fail = 1;
-
-        s.clear();
-        s.push_back(-1);
-
-        last = 0;
-    }
-
-  private:
-    int get_fail(int u)
-    {
-        int n = (int)s.size() - 1;
-
-        while (s[n - tr[u].len - 1] != s[n])
-        {
-            u = tr[u].fail;
-        }
-
-        return u;
-    }
-
-  public:
-    int insert(char ch)
-    {
-        int c = ch - 'a';
-        s.push_back(c);
-
-        int cur = get_fail(last);
-
-        if (!tr[cur].nxt[c])
-        {
-            int now = (int)tr.size();
-            tr.emplace_back(tr[cur].len + 2);
-
-            if (tr[now].len == 1)
-            {
-                tr[now].fail = 0;
-            }
-            else
-            {
-                int f = get_fail(tr[cur].fail);
-                tr[now].fail = tr[f].nxt[c];
-            }
-
-            tr[now].suf_cnt = tr[tr[now].fail].suf_cnt + 1;
-            tr[cur].nxt[c] = now;
-        }
-
-        last = tr[cur].nxt[c];
-        ++tr[last].cnt;
-
-        return last;
-    }
-
-    void build(const string &str)
-    {
-        init();
-        tr.reserve(str.size() + 2);
-        s.reserve(str.size() + 1);
-
-        for (char c : str)
-        {
+    PAM(const string &t = "")
+        : last(1), ch(3), s(1, -1), len({0, 0, -1}),
+          fail({0, 2, 2}), num(3), cnt(3), occ(3) {
+        for (char c : t) {
             insert(c);
         }
     }
 
-    void calc_occ()
-    {
-        for (auto &x : tr)
-        {
-            x.occ = x.cnt;
+    int get_fail(int u) const {
+        int n = (int)s.size() - 1;
+        while (s[n - len[u] - 1] != s[n]) {
+            u = fail[u];
         }
+        return u;
+    }
 
-        // fail[u] 一定指向更早创建的节点
-        for (int u = (int)tr.size() - 1; u >= 2; --u)
-        {
-            tr[tr[u].fail].occ += tr[u].occ;
+    int insert(char c) {
+        int x = c - 'a';
+        s.push_back(x);
+        int u = get_fail(last);
+        if (!ch[u][x]) {
+            int v = ch.size();
+            len.push_back(len[u] + 2);
+            fail.push_back(max(1, ch[get_fail(fail[u])][x]));
+            num.push_back(num[fail[v]] + 1);
+            cnt.push_back(0);
+            ch.push_back({});
+            ch[u][x] = v;
         }
+        last = ch[u][x];
+        cnt[last]++;
+        return last;
     }
 
-    int distinct() const
-    {
-        return (int)tr.size() - 2;
-    }
-
-    int longest_suffix() const
-    {
-        return tr[last].len;
-    }
-
-    int suffix_count() const
-    {
-        return tr[last].suf_cnt;
+    void calc_occ() {
+        occ = cnt;
+        for (int u = (int)ch.size() - 1; u >= 3; u--) {
+            occ[fail[u]] += occ[u];
+        }
     }
 };

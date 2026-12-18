@@ -1,132 +1,91 @@
 #pragma once
-#include "vector_core.hpp"
+#include <bits/stdc++.h>
+using namespace std;
+#ifndef ll
+using ll = long long;
+#endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct ProductTree
-{
+struct Interpolation {
     int n;
-    vector<int> x;
-    vector<Poly> prod;
+    vector<int> x, y, w;
+    vector<Poly> t;
 
-    ProductTree(vector<int> x_)
-        : n(x_.size()), x(move(x_)), prod(max(1, 4 * n))
-    {
-        for (int &v : x)
-        {
-            v %= MOD;
-            if (v < 0)
-            {
-                v += MOD;
+    Interpolation(vector<int> xs) : n(max(0, (int)xs.size() - 1)), x(std::move(xs)), y(n + 1), w(n + 1), t(4 * n + 1) {
+        x.resize(n + 1);
+        x[0] = 0;
+        for (int i = 1; i <= n; i++) {
+            x[i] = Poly::norm(x[i]);
+        }
+        if (n) {
+            build(1, 1, n);
+            w = Poly::batch(eval(t[1].deriv()));
+            for (int i = 1; i <= n; i++) {
+                assert(w[i]);
             }
         }
-
-        if (n)
-        {
-            build(1, 0, n);
-        }
     }
 
-    void build(int p, int l, int r)
-    {
-        if (r - l == 1)
-        {
-            prod[p] = {(MOD - x[l]) % MOD, 1};
+    Poly rem(const Poly &f, const Poly &g) const {
+        assert(!g.empty());
+        int k = f.size() - g.size() + 1;
+        if (k <= 0) {
+            return f;
+        }
+        Poly q = (f.rev().cut(k) * g.rev().inv(k)).cut(k).rev(k);
+        return (f - q * g).cut(g.size() - 1);
+    }
+
+    void build(int u, int l, int r) {
+        if (l == r) {
+            t[u] = Poly(vector<int>{0, Poly::norm(-(ll)x[l]), 1});
             return;
         }
-
-        int mid = (l + r) >> 1;
-
-        build(p << 1, l, mid);
-        build(p << 1 | 1, mid, r);
-
-        prod[p] = mul(prod[p << 1], prod[p << 1 | 1]);
+        int m = (l + r) / 2;
+        build(u * 2, l, m);
+        build(u * 2 + 1, m + 1, r);
+        t[u] = t[u * 2] * t[u * 2 + 1];
     }
 
-    void evalDfs(int p, int l, int r, const Poly &f, vector<int> &ans)
-    {
-        if (r - l == 1)
-        {
-            ans[l] = f.empty() ? 0 : f[0];
+    void dfs(int u, int l, int r, const Poly &f) {
+        if (l == r) {
+            y[l] = f[1];
             return;
         }
-
-        int mid = (l + r) >> 1;
-
-        Poly lf = polyMod(f, prod[p << 1]);
-        Poly rf = polyMod(f, prod[p << 1 | 1]);
-
-        evalDfs(p << 1, l, mid, lf, ans);
-        evalDfs(p << 1 | 1, mid, r, rf, ans);
+        int m = (l + r) / 2;
+        dfs(u * 2, l, m, rem(f, t[u * 2]));
+        dfs(u * 2 + 1, m + 1, r, rem(f, t[u * 2 + 1]));
     }
 
-    vector<int> eval(const Poly &f)
-    {
-        vector<int> ans(n);
-
-        if (!n)
-        {
-            return ans;
+    vector<int> eval(const Poly &f) {
+        if (n) {
+            dfs(1, 1, n, rem(f, t[1]));
         }
-
-        Poly r = polyMod(f, prod[1]);
-        evalDfs(1, 0, n, r, ans);
-
-        return ans;
+        return y;
     }
 
-    Poly interpolateDfs(int p, int l, int r, const vector<int> &w)
-    {
-        if (r - l == 1)
-        {
-            return {w[l]};
+    Poly merge(int u, int l, int r) {
+        if (l == r) {
+            return Poly(y[l]);
         }
+        int m = (l + r) / 2;
+        return merge(u * 2, l, m) * t[u * 2 + 1] + merge(u * 2 + 1, m + 1, r) * t[u * 2];
+    }
 
-        int mid = (l + r) >> 1;
-
-        Poly L = interpolateDfs(p << 1, l, mid, w);
-        Poly R = interpolateDfs(p << 1 | 1, mid, r, w);
-
-        Poly a = mul(L, prod[p << 1 | 1]);
-        Poly b = mul(R, prod[p << 1]);
-
-        return addPoly(a, b);
+    Poly fit(const vector<int> &ys) {
+        assert(max(0, (int)ys.size() - 1) == n);
+        if (!n) {
+            return Poly();
+        }
+        for (int i = 1; i <= n; i++) {
+            y[i] = (ll)Poly::norm(ys[i]) * w[i] % Poly::mod;
+        }
+        return merge(1, 1, n);
     }
 };
-
-inline Poly fastInterpolation(vector<int> x, const vector<int> &y)
-{
-    int n = x.size();
-    assert(y.size() == x.size());
-    if (!n)
-    {
-        return {};
-    }
-
-    ProductTree tree(x);
-
-    Poly P = tree.prod[1];
-    Poly dP(max(0, (int)P.size() - 1));
-
-    for (int i = 1; i < (int)P.size(); ++i)
-    {
-        dP[i - 1] = (ll)i * P[i] % MOD;
-    }
-
-    vector<int> d = tree.eval(dP);
-    vector<int> w(n);
-
-    for (int i = 0; i < n; ++i)
-    {
-        assert(d[i] != 0);
-        ll v = y[i] % MOD;
-        if (v < 0)
-        {
-            v += MOD;
-        }
-        w[i] = v * modPow(d[i], MOD - 2) % MOD;
-    }
-
-    Poly ans = tree.interpolateDfs(1, 0, n, w);
-
-    ans.resize(n);
-    return ans;
-}

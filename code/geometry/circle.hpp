@@ -2,247 +2,111 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include "line_segment.hpp"
-#include "triangle.hpp"
-struct Circle
-{
+struct Circle {
     PointD o;
     db r;
 };
 
-enum class PointCircleRelation
-{
-    INSIDE,
-    ON,
-    OUTSIDE
+struct Hit {
+    int cnt;
+    vector<PointD> p;
 };
 
-inline PointCircleRelation point_circle_relation(PointD p, const Circle &c)
-{
-    int s = sgn(dist(p, c.o) - c.r);
+enum CircleRel { CONTAIN, INTAN, SECANT, EXTAN, SEPARATE, SAME };
 
-    if (s < 0)
-    {
-        return PointCircleRelation::INSIDE;
-    }
-
-    if (s == 0)
-    {
-        return PointCircleRelation::ON;
-    }
-
-    return PointCircleRelation::OUTSIDE;
+int rel(PointD p, Circle c) {
+    return sgn(dist(p, c.o) - c.r);
 }
 
-inline bool in_circle(PointD p, const Circle &c)
-{
-    return point_circle_relation(p, c) != PointCircleRelation::OUTSIDE;
+int rel(LineD l, Circle c) {
+    return sgn(dist(c.o, l) - c.r);
 }
 
-enum class LineCircleRelation
-{
-    DISJOINT,
-    TANGENT,
-    SECANT
-};
-
-// pre: l 非退化
-inline LineCircleRelation line_circle_relation(const LineD &l,
-                                               const Circle &c)
-{
-    int s = sgn(distance_to_line(c.o, l) - c.r);
-
-    if (s > 0)
-    {
-        return LineCircleRelation::DISJOINT;
-    }
-
-    if (s == 0)
-    {
-        return LineCircleRelation::TANGENT;
-    }
-
-    return LineCircleRelation::SECANT;
-}
-
-// 0 / 1 / 2 个交点
-// pre: l 非退化
-inline vector<PointD> line_circle_intersection(const LineD &l,
-                                               const Circle &c)
-{
-    PointD h = projection(c.o, l);
-
-    db h2 = c.r * c.r - dist2(h, c.o);
-
-    int s = sgn(h2);
-
-    if (s < 0)
-    {
-        return {};
-    }
-
-    if (s == 0)
-    {
-        return {h};
-    }
-
-    db d = sqrt(max<db>(0, h2));
-    PointD e = unit(l.v);
-
-    return {h - e * d, h + e * d};
-}
-
-enum class CircleRelation
-{
-    DISJOINT,
-    EXTERNALLY_TANGENT,
-    INTERSECT,
-    INTERNALLY_TANGENT,
-    CONTAINED,
-    COINCIDENT
-};
-
-inline CircleRelation circle_relation(const Circle &a, const Circle &b)
-{
+CircleRel rel(Circle a, Circle b) {
     db d = dist(a.o, b.o);
-
-    if (sgn(d) == 0 && sgn(a.r - b.r) == 0)
-    {
-        return CircleRelation::COINCIDENT;
+    if (!sgn(d) && !sgn(a.r - b.r)) {
+        return SAME;
     }
-
-    db sum = a.r + b.r;
-    db dif = fabs(a.r - b.r);
-
-    if (sgn(d - sum) > 0)
-    {
-        return CircleRelation::DISJOINT;
+    int x = sgn(d - a.r - b.r);
+    int y = sgn(d - abs(a.r - b.r));
+    if (x > 0) {
+        return SEPARATE;
     }
-
-    if (sgn(d - sum) == 0)
-    {
-        return CircleRelation::EXTERNALLY_TANGENT;
+    if (!x) {
+        return EXTAN;
     }
-
-    if (sgn(d - dif) < 0)
-    {
-        return CircleRelation::CONTAINED;
+    if (y < 0) {
+        return CONTAIN;
     }
-
-    if (sgn(d - dif) == 0)
-    {
-        return CircleRelation::INTERNALLY_TANGENT;
+    if (!y) {
+        return INTAN;
     }
-
-    return CircleRelation::INTERSECT;
+    return SECANT;
 }
 
-enum class CircleIntersectionType
-{
-    NONE,
-    ONE,
-    TWO,
-    INFINITE
-};
-
-struct CircleIntersectionResult
-{
-    CircleIntersectionType type;
-    vector<PointD> points;
-};
-
-inline CircleIntersectionResult circle_circle_intersection(const Circle &a,
-                                                           const Circle &b)
-{
-    CircleRelation rel = circle_relation(a, b);
-
-    if (rel == CircleRelation::DISJOINT || rel == CircleRelation::CONTAINED)
-    {
-        return {CircleIntersectionType::NONE, {}};
+Hit inter(LineD l, Circle c) {
+    auto [p, d] = foot(c.o, l);
+    int s = sgn(d - c.r);
+    if (s > 0) {
+        return {0, {{}}};
     }
+    if (!s) {
+        return {1, {{}, p}};
+    }
+    PointD v = unit(l.v) * sqrt(max(0.L, (c.r - d) * (c.r + d)));
+    return {2, {{}, p - v, p + v}};
+}
 
-    if (rel == CircleRelation::COINCIDENT)
-    {
-        if (sgn(a.r) == 0)
-        {
-            return {CircleIntersectionType::ONE, {a.o}};
+Hit inter(Circle a, Circle b) {
+    auto s = rel(a, b);
+    if (s == SAME) {
+        if (a.r == 0 || b.r == 0) {
+            return {1, {{}, a.o}};
         }
-
-        return {CircleIntersectionType::INFINITE, {}};
+        return {-1, {{}}};
     }
-
-    PointD dvec = b.o - a.o;
-    db d = len(dvec);
-
-    db x = (d * d + a.r * a.r - b.r * b.r) / (2 * d);
-
-    db h2 = a.r * a.r - x * x;
-
-    PointD e = dvec / d;
-    PointD base = a.o + e * x;
-
-    if (sgn(h2) <= 0)
-    {
-        return {CircleIntersectionType::ONE, {base}};
+    if (s == SEPARATE || s == CONTAIN) {
+        return {0, {{}}};
     }
-
-    PointD v = perp(e) * sqrt(max<db>(0, h2));
-
-    return {CircleIntersectionType::TWO, {base + v, base - v}};
+    PointD v = b.o - a.o;
+    db d = len(v);
+    db x = (d + (a.r - b.r) * (a.r + b.r) / d) / 2;
+    PointD p = a.o + v * (x / d);
+    if (s != SECANT) {
+        return {1, {{}, p}};
+    }
+    PointD w = perp(v) * (sqrt(max(0.0, (a.r - x) * (a.r + x))) / d);
+    return {2, {{}, p - w, p + w}};
 }
 
-inline db circle_intersection_area(const Circle &a, const Circle &b)
-{
-    db r1 = a.r;
-    db r2 = b.r;
+db area(Circle a, Circle b) {
     db d = dist(a.o, b.o);
-
-    if (sgn(r1) == 0 || sgn(r2) == 0)
-    {
+    db r = min(a.r, b.r), R = max(a.r, b.r);
+    if (d >= r + R || r == 0) {
         return 0;
     }
-
-    if (sgn(d) == 0)
-    {
-        db r = min(r1, r2);
+    if (d <= R - r) {
         return PI * r * r;
     }
-
-    if (sgn(d - r1 - r2) >= 0)
-    {
-        return 0;
-    }
-
-    if (sgn(d - fabs(r1 - r2)) <= 0)
-    {
-        db r = min(r1, r2);
-        return PI * r * r;
-    }
-
-    db ca = (r1 * r1 + d * d - r2 * r2) / (2 * r1 * d);
-
-    db cb = (r2 * r2 + d * d - r1 * r1) / (2 * r2 * d);
-
-    ca = clamp(ca, -1.0, 1.0);
-    cb = clamp(cb, -1.0, 1.0);
-
-    db A = 2 * acos(ca);
-    db B = 2 * acos(cb);
-
-    return 0.5 * r1 * r1 * (A - sin(A)) + 0.5 * r2 * r2 * (B - sin(B));
+    db x = (d + (r - R) * (r + R) / d) / 2;
+    db y = d - x, h = sqrt(max(0.0, (r - x) * (r + x)));
+    return clamp(r * r * atan2(h, x) + R * R * atan2(h, y) - d * h, 0.0, PI * r * r);
 }
 
-inline optional<Circle> circumcircle(PointD a, PointD b, PointD c)
-{
-    auto o = circumcenter(a, b, c);
-
-    if (!o)
-    {
+optional<Circle> circle(PointD a, PointD b, PointD c) {
+    auto t = tri(a, b, c);
+    if (!t) {
         return nullopt;
     }
-
-    return Circle{*o, dist(*o, a)};
+    return Circle{t->o, t->R};
 }

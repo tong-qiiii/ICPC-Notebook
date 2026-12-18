@@ -2,77 +2,46 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct PSTTreeKth
-{
-    struct Node
-    {
-        int lc = 0;
-        int rc = 0;
-        int cnt = 0;
-    };
+struct PSTTreeKth {
+    vector<array<int, 3>> tr;
 
-    vector<Node> tr;
+    PSTTreeKth() : tr(1) {}
 
-    PSTTreeKth()
-    {
-        init();
-    }
-
-    void init()
-    {
-        tr.assign(1, {});
-    }
-
-    int clone(int p)
-    {
-        tr.push_back(tr[p]);
+    int modify(int u, int l, int r, int x) {
+        if (l == r) {
+            return 0;
+        }
+        auto [ls, rs, cnt] = tr[u];
+        int m = l + (r - l) / 2;
+        if (x <= m) {
+            cnt++;
+            ls = modify(ls, l, m, x);
+        } else {
+            rs = modify(rs, m + 1, r, x);
+        }
+        tr.push_back({ls, rs, cnt});
         return (int)tr.size() - 1;
     }
 
-    int modify(int pre, int l, int r, int pos)
-    {
-        int cur = clone(pre);
-        tr[cur].cnt++;
-
-        if (l == r)
-        {
-            return cur;
-        }
-
-        int mid = (l + r) >> 1;
-
-        if (pos <= mid)
-        {
-            tr[cur].lc = modify(tr[pre].lc, l, mid, pos);
-        }
-        else
-        {
-            tr[cur].rc = modify(tr[pre].rc, mid + 1, r, pos);
-        }
-
-        return cur;
-    }
-
-    int kth(int a, int b, int c, int d, int l, int r, int k) const
-    {
-        if (l == r)
-        {
+    int kth(int a, int b, int c, int d, int l, int r, int k) const {
+        if (l == r) {
             return l;
         }
-
-        int mid = (l + r) >> 1;
-        int cnt = tr[tr[a].lc].cnt + tr[tr[b].lc].cnt - tr[tr[c].lc].cnt -
-                  tr[tr[d].lc].cnt;
-
-        if (k <= cnt)
-        {
-            return kth(tr[a].lc, tr[b].lc, tr[c].lc, tr[d].lc, l, mid, k);
+        int m = l + (r - l) / 2;
+        int cnt = tr[a][2] + tr[b][2] - tr[c][2] - tr[d][2];
+        if (k <= cnt) {
+            return kth(tr[a][0], tr[b][0], tr[c][0], tr[d][0], l, m, k);
         }
-
-        return kth(tr[a].rc, tr[b].rc, tr[c].rc, tr[d].rc, mid + 1, r,
-                   k - cnt);
+        return kth(tr[a][1], tr[b][1], tr[c][1], tr[d][1], m + 1, r, k - cnt);
     }
 };

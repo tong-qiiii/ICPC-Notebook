@@ -898,6 +898,12 @@
         "templates": [
           "code/dp/tree_knapsack.hpp"
         ]
+      },
+      {
+        "heading": "数位 DP（字符串上界版）",
+        "templates": [
+          "code/dp/digit_dp_string.hpp"
+        ]
       }
     ]
   },

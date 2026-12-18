@@ -2,129 +2,77 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct Query
-{
-    int l, r, t, id;
-};
+struct MoUpdates {
+    using T = long long;
+    vector<T> ans;
 
-struct Change
-{
-    int pos, pre, now;
-};
+    MoUpdates(vector<int> a, vector<pair<int, int>> c,
+              const vector<array<int, 3>> &q) : ans(q.size()) {
+        T now = 0;
+        auto add = [&](int v) {
+            now += v;
+        };
+        auto del = [&](int v) {
+            now -= v;
+        };
 
-template <class Add, class Del>
-vector<ll> mo_updates(vector<int> a, const vector<Change> &chg,
-                      vector<Query> q, ll &now, Add add_value,
-                      Del del_value)
-{
-    int n = (int)a.size() - 1;
-    int B = max(1, (int)cbrt(1LL * n * n));
-
-    sort(q.begin(), q.end(),
-         [&](const Query &A, const Query &B_)
-         {
-             int al = (A.l - 1) / B;
-             int bl = (B_.l - 1) / B;
-
-             if (al != bl)
-             {
-                 return al < bl;
-             }
-
-             int ar = (A.r - 1) / B;
-             int br = (B_.r - 1) / B;
-
-             if (ar != br)
-             {
-                 if (al & 1)
-                 {
-                     return ar > br;
-                 }
-                 return ar < br;
-             }
-
-             // 时间维奇偶优化
-             if (ar & 1)
-             {
-                 return A.t > B_.t;
-             }
-
-             return A.t < B_.t;
-         });
-
-    vector<int> cur = a;
-    auto add = [&](int pos) { add_value(cur[pos]); };
-    auto del = [&](int pos) { del_value(cur[pos]); };
-
-    int L = 1, R = 0, T = 0;
-
-    auto apply = [&](int t)
-    {
-        int pos = chg[t].pos;
-
-        if (L <= pos && pos <= R)
-        {
-            del(pos);
-            cur[pos] = chg[t].now;
-            add(pos);
+        int n = (int)a.size() - 1;
+        int B = max(1, int(cbrt(1LL * n * n)));
+        vector<array<int, 4>> ord;
+        for (int i = 1; i < (int)q.size(); i++) {
+            auto [l, r, t] = q[i];
+            int x = (l - 1) / B, y = (r - 1) / B;
+            if ((x + y) & 1) {
+                t = -t;
+            }
+            ord.push_back({x, y, t, i});
         }
-        else
-        {
-            cur[pos] = chg[t].now;
-        }
-    };
+        sort(ord.begin(), ord.end());
 
-    auto undo = [&](int t)
-    {
-        int pos = chg[t].pos;
+        int L = 1, R = 0, k = 0;
+        auto change = [&](int i) {
+            auto &[p, v] = c[i];
+            bool in = L <= p && p <= R;
+            if (in) {
+                del(a[p]);
+            }
+            swap(a[p], v);
+            if (in) {
+                add(a[p]);
+            }
+        };
 
-        if (L <= pos && pos <= R)
-        {
-            del(pos);
-            cur[pos] = chg[t].pre;
-            add(pos);
+        for (auto [x, y, key, i] : ord) {
+            auto [l, r, t] = q[i];
+            while (L > l) {
+                add(a[--L]);
+            }
+            while (R < r) {
+                add(a[++R]);
+            }
+            while (L < l) {
+                del(a[L++]);
+            }
+            while (R > r) {
+                del(a[R--]);
+            }
+            while (k < t) {
+                change(++k);
+            }
+            while (k > t) {
+                change(k--);
+            }
+            ans[i] = now;
         }
-        else
-        {
-            cur[pos] = chg[t].pre;
-        }
-    };
-
-    vector<ll> ans(q.size());
-
-    for (auto [l, r, t, id] : q)
-    {
-        while (L > l)
-        {
-            add(--L);
-        }
-        while (R < r)
-        {
-            add(++R);
-        }
-        while (L < l)
-        {
-            del(L++);
-        }
-        while (R > r)
-        {
-            del(R--);
-        }
-
-        while (T < t)
-        {
-            apply(++T);
-        }
-        while (T > t)
-        {
-            undo(T--);
-        }
-
-        ans[id] = now;
     }
-
-    return ans;
-}
+};

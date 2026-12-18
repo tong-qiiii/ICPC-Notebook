@@ -2,76 +2,56 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-template <class Seq> vector<int> z_function(const Seq &s)
-{
-    int n = (int)s.size();
-    vector<int> z(n);
+vector<int> z;
 
-    if (n == 0)
-    {
-        return z;
+void get_z(const vector<int> &s) {
+    int n = max(0, (int)s.size() - 1);
+    z.assign(n + 1, 0);
+    if (!n) {
+        return;
     }
-
-    z[0] = n;
-
-    for (int i = 1, l = 0, r = -1; i < n; ++i)
-    {
-        if (i <= r)
-        {
-            z[i] = min(r - i + 1, z[i - l]);
+    z[1] = n;
+    for (int i = 2, l = 0, r = 0; i <= n; i++) {
+        if (i <= r) {
+            z[i] = min(r - i + 1, z[i - l + 1]);
         }
-
-        while (i + z[i] < n && s[z[i]] == s[i + z[i]])
-        {
-            ++z[i];
+        while (i + z[i] <= n && s[z[i] + 1] == s[i + z[i]]) {
+            z[i]++;
         }
-
-        if (i + z[i] - 1 > r)
-        {
+        if (i + z[i] - 1 > r) {
             l = i;
             r = i + z[i] - 1;
         }
     }
-
-    return z;
 }
 
-inline vector<int> z_match(const string &text, const string &pat)
-{
-    vector<int> pos;
-    if (pat.empty())
-    {
-        return pos;
-    }
+void get_z(const string &s) {
+    vector<int> a(1);
+    a.insert(a.end(), s.begin(), s.end());
+    get_z(a);
+}
 
-    int m = (int)pat.size();
-    vector<int> s;
-    s.reserve(m + 1 + text.size());
-
-    for (unsigned char c : pat)
-    {
-        s.push_back(c);
-    }
-
-    s.push_back(256);
-
-    for (unsigned char c : text)
-    {
-        s.push_back(c);
-    }
-
-    vector<int> z = z_function(s);
-
-    for (int i = m + 1; i < (int)s.size(); ++i)
-    {
-        if (z[i] >= m)
-        {
-            pos.push_back(i - m - 1);
+vector<int> z_match(const string &s, const string &p) {
+    vector<int> a(1), ans(1);
+    a.insert(a.end(), p.begin(), p.end());
+    a.push_back(256);
+    a.insert(a.end(), s.begin(), s.end());
+    get_z(a);
+    int m = p.size();
+    for (int i = m + 2; i < (int)a.size(); i++) {
+        if (m && z[i] >= m) {
+            ans.push_back(i - m - 1);
         }
     }
-
-    return pos;
+    return ans;
 }

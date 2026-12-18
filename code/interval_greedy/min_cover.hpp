@@ -2,59 +2,50 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
-
-#ifndef pll
-#define pll pair<long long, long long>
+#ifndef ull
+using ull = unsigned long long;
 #endif
-inline int min_cover(vector<pll> segs, ll L, ll R)
-{
-    if (L > R)
-    {
-        return -1;
-    }
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-    int n = segs.size() - 1;
+vector<pair<ll, ll>> seg, a;
 
-    if (L == R)
-    {
-        for (int i = 1; i <= n; i++)
-        {
-            auto [l, r] = segs[i];
+void init() {
+    seg.assign(1, {0, 0});
+    a.clear();
+}
 
-            if (l <= L && L <= r)
-            {
+int min_cover(ll L, ll R) {
+    a = seg;
+    sort(a.begin() + 1, a.end());
+
+    if (L == R) {
+        for (int i = 1; i < (int)a.size(); i++) {
+            if (a[i].first <= L && L <= a[i].second) {
                 return 1;
             }
         }
         return -1;
     }
 
-    sort(segs.begin() + 1, segs.end());
-
     int i = 1;
-    int cnt = 0;
+    int ans = 0;
     ll cur = L;
-
-    while (cur < R)
-    {
+    while (cur < R) {
         ll far = cur;
-
-        while (i <= n && segs[i].first <= cur)
-        {
-            far = max(far, segs[i].second);
+        while (i < (int)a.size() && a[i].first <= cur) {
+            far = max(far, a[i].second);
             i++;
         }
-
-        if (far <= cur)
-        {
+        if (far == cur) {
             return -1;
         }
-
         cur = far;
-        cnt++;
+        ans++;
     }
-
-    return cnt;
+    return ans;
 }

@@ -2,76 +2,56 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct Hash2
-{
-    using Hash = pair<int, int>;
+struct Hash2 {
+    using ll = long long;
+    using Hash = array<ll, 3>;
+    Hash mod;
+    ll base;
+    vector<Hash> h, p;
 
-    static constexpr int MOD1 = 1000000007;
-    static constexpr int MOD2 = 1000000009;
-    static constexpr int BASE = 911382323;
-
-    int n = 0;
-    vector<int> p1, p2;
-    vector<int> h1, h2;
-
-    Hash2() = default;
-
-    Hash2(const string &s)
-    {
-        build(s);
-    }
-
-    void build(const string &s)
-    {
-        n = (int)s.size();
-
-        p1.assign(n + 1, 1);
-        p2.assign(n + 1, 1);
-        h1.assign(n + 1, 0);
-        h2.assign(n + 1, 0);
-
-        for (int i = 1; i <= n; ++i)
-        {
-            p1[i] = 1LL * p1[i - 1] * BASE % MOD1;
-            p2[i] = 1LL * p2[i - 1] * BASE % MOD2;
-
-            int c = (unsigned char)s[i - 1] + 1;
-
-            h1[i] = (1LL * h1[i - 1] * BASE + c) % MOD1;
-            h2[i] = (1LL * h2[i - 1] * BASE + c) % MOD2;
+    Hash2(string s = "") : mod{0, 1000000007, 1000000009}, base(911382323), h(s.size() + 1), p(s.size() + 1, {0, 1, 1}) {
+        s = " " + s;
+        for (int i = 1; i < (int)s.size(); i++) {
+            for (int j = 1; j <= 2; j++) {
+                h[i][j] = (h[i - 1][j] * base + (unsigned char)s[i] + 1) % mod[j];
+                p[i][j] = p[i - 1][j] * base % mod[j];
+            }
         }
     }
 
-    Hash get(int l, int r) const
-    {
-        int len = r - l + 1;
-
-        int x1 = (h1[r + 1] - 1LL * h1[l] * p1[len] % MOD1 + MOD1) % MOD1;
-
-        int x2 = (h2[r + 1] - 1LL * h2[l] * p2[len] % MOD2 + MOD2) % MOD2;
-
-        return {x1, x2};
+    void build(const string &s) {
+        *this = Hash2(s);
     }
 
-    bool equal(int l1, int r1, int l2, int r2) const
-    {
-        if (r1 - l1 != r2 - l2)
-        {
-            return false;
+    Hash get(int l, int r) const {
+        Hash ans{};
+        if (l > r) {
+            return ans;
         }
-
-        return get(l1, r1) == get(l2, r2);
+        for (int j = 1; j <= 2; j++) {
+            ans[j] = (h[r][j] - h[l - 1][j] * p[r - l + 1][j] % mod[j] + mod[j]) % mod[j];
+        }
+        return ans;
     }
 
-    Hash merge(Hash left, Hash right, int right_len) const
-    {
-        int x1 = (1LL * left.first * p1[right_len] + right.first) % MOD1;
+    bool equal(int l1, int r1, int l2, int r2) const {
+        return r1 - l1 == r2 - l2 && get(l1, r1) == get(l2, r2);
+    }
 
-        int x2 = (1LL * left.second * p2[right_len] + right.second) % MOD2;
-
-        return {x1, x2};
+    Hash merge(Hash a, Hash b, int len) const {
+        for (int j = 1; j <= 2; j++) {
+            a[j] = (a[j] * p[len][j] + b[j]) % mod[j];
+        }
+        return a;
     }
 };

@@ -2,96 +2,77 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct RollbackDSU
-{
-    struct Change
-    {
-        int x, y, sy;
+struct RollbackDSU {
+    struct Info {
+        int siz = 1;
     };
 
-    vector<int> fa, siz;
-    vector<Change> stk;
+    vector<int> fa;
+    vector<Info> a;
+    vector<pair<int, Info>> stk;
 
-    RollbackDSU(int n = 0)
-    {
-        init(n);
-    }
-
-    void init(int n)
-    {
-        fa.resize(n + 1);
-        siz.assign(n + 1, 1);
+    RollbackDSU(int n = 0) : fa(n + 1), a(n + 1) {
         iota(fa.begin(), fa.end(), 0);
-        stk.clear();
     }
 
-    int find(int x) const
-
-    {
-        while (fa[x] != x)
-            x = fa[x];
-        return x;
+    int find(int u) const {
+        while (u != fa[u]) {
+            u = fa[u];
+        }
+        return u;
     }
 
-    bool merge(int x, int y)
-    {
-        x = find(x);
-        y = find(y);
+    bool same(int u, int v) const {
+        return find(u) == find(v);
+    }
 
-        if (x == y)
-        {
-            stk.push_back({-1, -1, 0});
+    Info query(int u) const {
+        return a[find(u)];
+    }
+
+    int size(int u) const {
+        return query(u).siz;
+    }
+
+    bool merge(int u, int v) {
+        u = find(u);
+        v = find(v);
+        if (a[u].siz < a[v].siz) {
+            swap(u, v);
+        }
+        stk.emplace_back(v, a[u]);
+        if (u == v) {
             return false;
         }
-
-        if (siz[x] > siz[y])
-            swap(x, y);
-
-        stk.push_back({x, y, siz[y]});
-
-        fa[x] = y;
-        siz[y] += siz[x];
+        fa[v] = u;
+        a[u].siz += a[v].siz;
         return true;
     }
 
-    void undo()
-    {
-        assert(!stk.empty());
-        auto [x, y, sy] = stk.back();
-        stk.pop_back();
-
-        if (x == -1)
-            return;
-
-        fa[x] = x;
-        siz[y] = sy;
-    }
-
-    int snapshot() const
-
-    {
+    int snapshot() const {
         return stk.size();
     }
 
-    void rollback(int snap)
-    {
-        assert(0 <= snap && snap <= (int)stk.size());
-        while ((int)stk.size() > snap)
-            undo();
+    void rollback(int snap) {
+        while (snap >= 0 && snapshot() > snap) {
+            auto [v, old] = stk.back();
+            stk.pop_back();
+            a[fa[v]] = old;
+            fa[v] = v;
+        }
     }
 
-    bool same(int x, int y) const
-
-    {
-        return find(x) == find(y);
-    }
-
-    int size(int x) const
-
-    {
-        return siz[find(x)];
+    void undo() {
+        rollback(snapshot() - 1);
     }
 };

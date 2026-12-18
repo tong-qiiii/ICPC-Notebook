@@ -2,117 +2,60 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct IntSet
-{
+struct IntSet {
+    using ll = long long;
+    using i128 = __int128;
 
-    using i128 = __int128_t;
+    map<ll, ll> seg;
 
-    set<pair<ll, ll>> seg;
+    IntSet() : seg() {}
 
-    void clear()
-    {
+    void clear() {
         seg.clear();
     }
 
-    void add(ll l, ll r)
-    {
-        if (l > r)
-        {
-            swap(l, r);
+    void add(ll l, ll r) {
+        if (l > r) {
+            return;
         }
-
-        auto it = seg.lower_bound({l, numeric_limits<ll>::lowest()});
-
-        if (it != seg.begin())
-        {
-            auto pre = prev(it);
-
-            if (touch(pre->second, l))
-            {
-                it = pre;
-            }
-        }
-
-        while (it != seg.end() && touch(r, it->first))
-        {
-            l = min(l, it->first);
-            r = max(r, it->second);
+        auto it = seg.lower_bound(l - (l != LLONG_MIN));
+        while (it != seg.end() && it->second <= (i128)r + 1) {
+            l = min(l, it->second);
+            r = max(r, it->first);
             it = seg.erase(it);
         }
-
-        seg.insert({l, r});
+        seg.emplace(r, l);
     }
 
-    void erase(ll l, ll r)
-    {
-        if (l > r)
-        {
-            swap(l, r);
+    void erase(ll l, ll r) {
+        if (l > r) {
+            return;
         }
-
-        auto it = seg.lower_bound({l, numeric_limits<ll>::lowest()});
-
-        if (it != seg.begin())
-        {
-            auto pre = prev(it);
-
-            if (pre->second >= l)
-            {
-                it = pre;
-            }
-        }
-
-        vector<pair<ll, ll>> add_back;
-
-        while (it != seg.end() && it->first <= r)
-        {
-            ll L = it->first;
-            ll R = it->second;
-
-            if (R < l)
-            {
-                ++it;
-                continue;
-            }
-
+        auto it = seg.lower_bound(l);
+        while (it != seg.end() && it->second <= r) {
+            auto [b, a] = *it;
             it = seg.erase(it);
-
-            if (L < l)
-            {
-                add_back.push_back({L, l - 1});
+            if (a < l) {
+                seg.emplace(l - 1, a);
             }
-
-            if (R > r)
-            {
-                add_back.push_back({r + 1, R});
+            if (b > r) {
+                seg.emplace(b, r + 1);
             }
-        }
-
-        for (auto [L, R] : add_back)
-        {
-            seg.insert({L, R});
         }
     }
 
-    bool contains(ll x) const
-    {
-        auto it = seg.upper_bound({x, numeric_limits<ll>::max()});
-
-        if (it == seg.begin())
-        {
-            return false;
-        }
-
-        --it;
-        return it->second >= x;
-    }
-
-  private:
-    static bool touch(ll r1, ll l2)
-    {
-        return (i128)r1 + 1 >= l2;
+    bool contains(ll x) const {
+        auto it = seg.lower_bound(x);
+        return it != seg.end() && it->second <= x;
     }
 };

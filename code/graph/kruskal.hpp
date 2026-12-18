@@ -2,37 +2,74 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
-#include "dsu.hpp"
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct MstEdge
-{
-    int u, v;
-    ll w;
-};
+struct Kruskal {
+    struct Edge {
+        int u, v;
+        ll w;
+    };
 
-inline pair<bool, ll> kruskal(int n, vector<MstEdge> e)
-{
-    if (n <= 1) return {true, 0};
-    sort(e.begin(), e.end(), [](const MstEdge& a, const MstEdge& b)
-    {
-        return a.w < b.w;
-    });
+    int n, cnt;
+    i128 ans;
+    vector<Edge> e;
+    vector<int> f, siz;
 
-    DSU dsu(n);
-    int cnt = 0;
-    ll ans = 0;
-
-    for (auto [u, v, w] : e)
-    {
-        if (dsu.merge(u, v))
-        {
-            ans += w;
-            if (++cnt == n - 1)
-                break;
-        }
+    Kruskal(int n = 0) : n(n), cnt(0), ans(0), e(1), f(n + 1), siz(n + 1, 1) {
+        iota(f.begin(), f.end(), 0);
     }
 
-    return {cnt == n - 1, ans};
-}
+    void add(int u, int v, ll w) {
+        e.push_back({u, v, w});
+    }
+
+    int find(int u) {
+        if (f[u] == u) {
+            return u;
+        }
+        return f[u] = find(f[u]);
+    }
+
+    bool work() {
+        f.resize(n + 1);
+        iota(f.begin(), f.end(), 0);
+        siz.assign(n + 1, 1);
+        cnt = 0;
+        ans = 0;
+        if (n <= 1) {
+            return true;
+        }
+
+        auto a = e;
+        sort(a.begin() + 1, a.end(), [](const Edge &a, const Edge &b) {
+            return a.w < b.w;
+        });
+        for (int i = 1; i < (int)a.size(); ++i) {
+            auto [u, v, w] = a[i];
+            u = find(u);
+            v = find(v);
+            if (u == v) {
+                continue;
+            }
+            if (siz[u] < siz[v]) {
+                swap(u, v);
+            }
+            f[v] = u;
+            siz[u] += siz[v];
+            ans += w;
+            ++cnt;
+            if (cnt == n - 1) {
+                break;
+            }
+        }
+        return cnt == n - 1;
+    }
+};

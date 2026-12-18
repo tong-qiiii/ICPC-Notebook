@@ -2,39 +2,54 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-// 恰选 j 个点，非空方案必须包含 root 且连通；dp[0] = 0。
-inline vector<ll> tree_knapsack(const vector<vector<int>> &g,
-                                const vector<ll> &w, int k, int root = 1)
-{
-    const ll NEG = LLONG_MIN / 4;
-    int n = (int)g.size() - 1;
-    assert(k >= 0 && root >= 1 && root <= n);
-    if (!k) return {0};
-    auto dfs = [&](auto &&self, int u, int fa) -> vector<ll>
-    {
-        vector<ll> dp = {0, w[u]};
-        for (int v : g[u])
-        {
-            if (v == fa) continue;
-            auto f = self(self, v, u);
-            int old = (int)dp.size() - 1, sz = (int)f.size() - 1;
-            int lim = min(k, old + sz);
-            dp.resize(lim + 1, NEG);
-            for (int j = lim; j >= 1; j--)
-            {
-                for (int t = max(1, j - old); t <= min(sz, j - 1); t++)
-                {
-                    if (dp[j - t] != NEG && f[t] != NEG)
-                        dp[j] = max(dp[j], dp[j - t] + f[t]);
-                }
+const ll NEG = LLONG_MIN / 4;
+int n, k;
+vector<vector<int>> g;
+vector<ll> w, dp;
+vector<vector<ll>> f;
+
+void add(int u, int v) {
+    int a = (int)f[u].size() - 1;
+    int b = (int)f[v].size() - 1;
+    int s = min(k, a + b);
+    f[u].resize(s + 1, NEG);
+    for (int j = s; j >= 2; j--) {
+        for (int t = max(1, j - a); t <= min(b, j - 1); t++) {
+            if (f[u][j - t] != NEG && f[v][t] != NEG) {
+                f[u][j] = max(f[u][j], f[u][j - t] + f[v][t]);
             }
         }
-        return dp;
-    };
-    auto ans = dfs(dfs, root, 0);
-    ans.resize(k + 1, NEG);
-    return ans;
+    }
+    vector<ll>().swap(f[v]);
+}
+
+void dfs(int u, int p) {
+    f[u] = {0, w[u]};
+    for (int v : g[u]) {
+        if (v == p) {
+            continue;
+        }
+        dfs(v, u);
+        add(u, v);
+    }
+}
+
+void tree_knapsack(int root = 1) {
+    f = vector<vector<ll>>(n + 1);
+    dp = vector<ll>(1, 0);
+    if (n > 0 && k > 0) {
+        dfs(root, 0);
+        dp.swap(f[root]);
+    }
+    dp.resize(k + 1, NEG);
 }

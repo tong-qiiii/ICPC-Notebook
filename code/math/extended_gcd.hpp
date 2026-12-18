@@ -2,22 +2,28 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-inline long long exgcd(long long a, long long b, long long &x, long long &y)
-{
-    if (b == 0)
-    {
+ll exgcd(ll a, ll b, ll &x, ll &y) {
+    if (b == 0) {
         x = 1;
         y = 0;
+        if (a < 0) {
+            x = -1;
+            return -a;
+        }
         return a;
     }
 
-    long long x1, y1;
-    long long g = exgcd(b, a % b, x1, y1);
-
-    x = y1;
-    y = (long long)((__int128)x1 - (__int128)(a / b) * y1);
+    ll g = exgcd(b, a % b, y, x);
+    y -= a / b * x;
     return g;
 }
