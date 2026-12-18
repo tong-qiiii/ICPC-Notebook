@@ -1,36 +1,69 @@
 #pragma once
-#include <cassert>
-#include <cstdint>
+#include <bits/stdc++.h>
+using namespace std;
+#ifndef ll
+using ll = long long;
+#endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-template <class F>
-void for_each_mask(int n, F visit) {
-    assert(0 <= n && n < 64);
-    const std::uint64_t end = std::uint64_t{1} << n;
-    for (std::uint64_t mask = 0; mask < end; ++mask) visit(mask);
+void work(ull m) {
+    // 处理掩码 m
 }
 
-template <class F>
-void for_each_set_bit(std::uint64_t mask, F visit) {
-    for (auto s = mask; s; s &= s - 1) {
-        // __builtin_ctzll(0) is undefined.
-        visit(__builtin_ctzll(s));
+void work(int i) {
+    // 处理第 i 位，位编号为 0..63
+}
+
+void work(ull m, ull s) {
+    // 处理 m 的子掩码 s
+}
+
+ull full(int n) {
+    if (n == 64) {
+        return ~0ULL;
+    }
+    return (1ULL << n) - 1;
+}
+
+void mask(int n) {
+    ull r = full(n);
+    for (ull m = 0; ; ++m) {
+        work(m);
+        if (m == r) {
+            break;
+        }
     }
 }
 
-template <class F>
-void for_each_submask(std::uint64_t mask, F visit,
-                      bool include_empty = true) {
-    for (auto sub = mask;; sub = (sub - 1) & mask) {
-        if (sub || include_empty) visit(sub);
-        if (sub == 0) break;
+void bit(ull m) {
+    for (ull s = m; s; s &= s - 1) {
+        work(__builtin_ctzll(s));
     }
 }
 
-template <class F>
-void for_each_mask_submask(int n, F visit, bool include_empty = false) {
-    for_each_mask(n, [&](std::uint64_t mask) {
-        for_each_submask(mask, [&](std::uint64_t sub) {
-            visit(mask, sub);
-        }, include_empty);
-    });
+void sub(ull m, bool empty = true) {
+    for (ull s = m; ; s = (s - 1) & m) {
+        if (s || empty) {
+            work(m, s);
+        }
+        if (s == 0) {
+            break;
+        }
+    }
+}
+
+void all(int n, bool empty = true) {
+    ull r = full(n);
+    for (ull m = 0; ; ++m) {
+        sub(m, empty);
+        if (m == r) {
+            break;
+        }
+    }
 }

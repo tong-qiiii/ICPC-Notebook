@@ -2,72 +2,43 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include "division_evaluation.hpp"
-namespace poly998
-{
-inline int bostan_mori(Poly P, Poly Q, long long n)
-{
-    assert(n >= 0);
-    assert(Q[0] != 0);
+Poly P, Q, p, q, t, r, s;
+vector<int> a, b;
+ll n;
+int ans;
 
-    int extra = 0;
-
-    if (P.size() >= Q.size())
-    {
-        auto [quo, rem] = P.divmod(Q);
-
-        if (n <= quo.deg())
-        {
-            extra = quo[(int)n];
+int bostan_mori() {
+    assert(n >= 0 && Q[1]);
+    p = P;
+    q = Q;
+    for (ll k = n; k && !p.empty(); k >>= 1) {
+        t = q;
+        for (int i = 2; i <= t.size(); i += 2) {
+            t.raw(i) = Poly::norm(-t[i]);
         }
-
-        P = move(rem);
+        r = p * t;
+        s = q * t;
+        a.assign(1, 0);
+        b.assign(1, 0);
+        for (int i = 1 + (k & 1); i <= r.size(); i += 2) {
+            a.push_back(r[i]);
+        }
+        for (int i = 1; i <= s.size(); i += 2) {
+            b.push_back(s[i]);
+        }
+        p = Poly(std::move(a));
+        q = Poly(std::move(b));
     }
-
-    while (n > 0 && !P.empty())
-    {
-        vector<int> qneg = Q.a;
-
-        for (int i = 1; i < (int)qneg.size(); i += 2)
-        {
-            if (qneg[i])
-            {
-                qneg[i] = MOD - qneg[i];
-            }
-        }
-
-        Poly R = P * Poly(qneg);
-        Poly S = Q * Poly(move(qneg));
-
-        vector<int> np, nq;
-
-        for (int i = (int)(n & 1); i < R.size(); i += 2)
-        {
-            np.push_back(R.a[i]);
-        }
-
-        for (int i = 0; i < S.size(); i += 2)
-        {
-            nq.push_back(S.a[i]);
-        }
-
-        P = Poly(move(np));
-        Q = Poly(move(nq));
-
-        n >>= 1;
-    }
-
-    int ans = P.empty() ? 0 : (int)(1LL * P[0] * invmod(Q[0]) % MOD);
-
-    ans += extra;
-    if (ans >= MOD)
-    {
-        ans -= MOD;
-    }
-
+    ans = (ll)p[1] * Poly::invmod(q[1]) % Poly::mod;
     return ans;
 }
-} // namespace poly998

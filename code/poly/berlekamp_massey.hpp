@@ -2,69 +2,47 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include "poly_core.hpp"
-namespace poly998
-{
-inline vector<int> berlekamp_massey(const vector<int> &seq)
-{
-    vector<int> C{1};
-    vector<int> B{1};
+vector<int> seq, coef, cur, pre;
 
-    int L = 0;
-    int m = 1;
-    int b = 1;
-
-    for (int n = 0; n < (int)seq.size(); ++n)
-    {
-        long long d = norm(seq[n]);
-
-        for (int i = 1; i <= L; ++i)
-        {
-            d = (d + 1LL * C[i] * norm(seq[n - i])) % MOD;
+vector<int> bm() {
+    int n = max(0, (int)seq.size() - 1);
+    int d = 0, m = 1, inv = 1;
+    cur = pre = {0, 1};
+    for (int i = 1; i <= n; i++, m++) {
+        ll v = seq[i];
+        for (int j = 1; j <= d; j++) {
+            v = (v + (ll)cur[j + 1] * seq[i - j]) % Poly::mod;
         }
-
-        if (d == 0)
-        {
-            ++m;
+        int x = Poly::norm(v);
+        if (!x) {
             continue;
         }
-
-        vector<int> T = C;
-        int coef = (int)(d * invmod(b) % MOD);
-
-        if ((int)C.size() < (int)B.size() + m)
-        {
-            C.resize(B.size() + m);
+        ll k = (ll)x * inv % Poly::mod;
+        coef = cur;
+        cur.resize(max(cur.size(), pre.size() + m), 0);
+        for (int j = 1; j < (int)pre.size(); j++) {
+            cur[j + m] = Poly::norm(cur[j + m] - k * pre[j]);
         }
-
-        for (int i = 0; i < (int)B.size(); ++i)
-        {
-            C[i + m] = norm(C[i + m] - 1LL * coef * B[i]);
-        }
-
-        if (2 * L <= n)
-        {
-            L = n + 1 - L;
-            B = move(T);
-            b = (int)d;
-            m = 1;
-        }
-        else
-        {
-            ++m;
+        if (2 * d < i) {
+            d = i - d;
+            pre = std::move(coef);
+            inv = Poly::invmod(x);
+            m = 0;
         }
     }
-
-    vector<int> coef(L);
-
-    for (int i = 1; i <= L; ++i)
-    {
-        coef[i - 1] = norm(-C[i]);
+    coef.assign(d + 1, 0);
+    for (int i = 1; i <= d; i++) {
+        coef[i] = Poly::norm(-(ll)cur[i + 1]);
     }
-
     return coef;
 }
-} // namespace poly998

@@ -1,38 +1,55 @@
 #pragma once
 #include <bits/stdc++.h>
 using namespace std;
+#ifndef ll
+using ll = long long;
+#endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-// B >= 变量数 + 1；增广列位于 m，不是固定 B - 1。
-template<int B>
-int gauss_xor(vector<bitset<B>> a, int m, bitset<B> &ans)
-{
-    assert(m >= 0 && m < B);
-    int n = a.size(), row = 0;
-    vector<int> pos(m, -1);
-    for (int col = 0; col < m && row < n; col++)
-    {
-        int sel = row;
-        while (sel < n && !a[sel][col]) sel++;
-        if (sel == n) continue;
-        swap(a[sel], a[row]);
-        for (int i = row + 1; i < n; i++)
-        {
-            if (a[i][col]) a[i] ^= a[row];
-        }
-        pos[col] = row++;
-    }
+const int N = 2005;
+int n, m;
+vector<bitset<N>> a, b;
+bitset<N> ans;
+vector<int> pos;
+
+int gauss() {
+    b = a;
     ans.reset();
-    for (int i = row; i < n; i++)
-    {
-        if (a[i][m]) return -1;
-    }
-    // 自由变量取 0；按主元逆序回代。
-    for (int col = m - 1; col >= 0; col--)
-    {
-        if (pos[col] != -1)
-        {
-            ans[col] = a[pos[col]][m] ^ ((a[pos[col]] & ans).count() & 1);
+    pos.assign(m + 1, 0);
+    int r = 0;
+    for (int c = 1; c <= m && r < n; c++) {
+        int k = r + 1;
+        while (k <= n && !b[k][c]) {
+            k++;
+        }
+        if (k > n) {
+            continue;
+        }
+
+        swap(b[++r], b[k]);
+        pos[c] = r;
+        for (int i = 1; i <= n; i++) {
+            if (i != r && b[i][c]) {
+                b[i] ^= b[r];
+            }
         }
     }
-    return row;
+
+    for (int i = r + 1; i <= n; i++) {
+        if (b[i][m + 1]) {
+            return -1;
+        }
+    }
+    for (int c = 1; c <= m; c++) {
+        if (pos[c] != 0) {
+            ans[c] = b[pos[c]][m + 1];
+        }
+    }
+    return r;
 }

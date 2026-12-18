@@ -2,106 +2,64 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct GaussD
-{
-    static constexpr double EPS = 1e-9;
+const double EPS = 1e-9;
+int n, m;
+vector<vector<double>> a, b;
+vector<double> ans;
+vector<int> pos;
 
-    int solve(vector<vector<double>> a, vector<double> &ans) const
-    {
-        int n = a.size();
-        if (!n)
-        {
-            ans.clear();
-            return 0;
-        }
-        int m = a[0].size() - 1;
-
-        vector<int> where(m, -1);
-        int row = 0;
-
-        for (int col = 0; col < m && row < n; ++col)
-        {
-            int sel = row;
-
-            for (int i = row; i < n; ++i)
-            {
-                if (fabs(a[i][col]) > fabs(a[sel][col]))
-                {
-                    sel = i;
-                }
+int gauss() {
+    b = a;
+    ans.assign(m + 1, 0);
+    pos.assign(m + 1, 0);
+    int r = 0;
+    for (int c = 1; c <= m && r < n; c++) {
+        int k = r + 1;
+        for (int i = r + 1; i <= n; i++) {
+            if (abs(b[i][c]) > abs(b[k][c])) {
+                k = i;
             }
+        }
+        if (abs(b[k][c]) <= EPS) {
+            continue;
+        }
 
-            if (fabs(a[sel][col]) < EPS)
-            {
+        swap(b[++r], b[k]);
+        pos[c] = r;
+        double t = b[r][c];
+        for (int j = c; j <= m + 1; j++) {
+            b[r][j] /= t;
+        }
+        for (int i = 1; i <= n; i++) {
+            if (i == r) {
                 continue;
             }
-
-            swap(a[sel], a[row]);
-            where[col] = row;
-
-            double inv = 1.0 / a[row][col];
-
-            for (int j = col; j <= m; ++j)
-            {
-                a[row][j] *= inv;
-            }
-
-            for (int i = 0; i < n; ++i)
-            {
-                if (i == row)
-                {
-                    continue;
-                }
-
-                double factor = a[i][col];
-
-                if (fabs(factor) < EPS)
-                {
-                    continue;
-                }
-
-                for (int j = col; j <= m; ++j)
-                {
-                    a[i][j] -= factor * a[row][j];
-                }
-            }
-
-            ++row;
-        }
-
-        for (int i = 0; i < n; ++i)
-        {
-            bool zero = true;
-
-            for (int j = 0; j < m; ++j)
-            {
-                if (fabs(a[i][j]) >= EPS)
-                {
-                    zero = false;
-                    break;
-                }
-            }
-
-            if (zero && fabs(a[i][m]) >= EPS)
-            {
-                ans.clear();
-                return -1;
+            t = b[i][c];
+            for (int j = c; j <= m + 1; j++) {
+                b[i][j] -= t * b[r][j];
             }
         }
-
-        ans.assign(m, 0);
-
-        for (int i = 0; i < m; ++i)
-        {
-            if (where[i] != -1)
-            {
-                ans[i] = a[where[i]][m];
-            }
-        }
-
-        return row;
     }
-};
+
+    for (int i = r + 1; i <= n; i++) {
+        if (abs(b[i][m + 1]) > EPS) {
+            return -1;
+        }
+    }
+    for (int c = 1; c <= m; c++) {
+        if (pos[c] != 0) {
+            ans[c] = b[pos[c]][m + 1];
+        }
+    }
+    return r;
+}

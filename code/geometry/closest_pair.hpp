@@ -2,107 +2,77 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include "geometry_base.hpp"
-struct ClosestPairResult
-{
-    PointI a, b;
-    i128 d2;
-};
+int n, u, v;
+vector<PointI> p;
+vector<int> a, t;
+i128 d2;
 
-inline optional<ClosestPairResult> closest_pair(vector<PointI> a)
-{
-    int n = (int)a.size();
+bool cmp(int i, int j) {
+    return tie(p[i].y, p[i].x) < tie(p[j].y, p[j].x);
+}
 
-    if (n < 2)
-    {
-        return nullopt;
+void upd(int i, int j) {
+    i128 d = dist2(p[i], p[j]);
+    if (d2 < 0 || d < d2) {
+        d2 = d;
+        u = i;
+        v = j;
     }
+}
 
-    sort(a.begin(), a.end());
+void dfs(int l, int r) {
+    if (l == r) {
+        return;
+    }
+    int m = l + (r - l) / 2;
+    ll x = p[a[m]].x;
+    dfs(l, m);
+    dfs(m + 1, r);
+    merge(a.begin() + l, a.begin() + m + 1, a.begin() + m + 1, a.begin() + r + 1, t.begin() + l, cmp);
+    copy(t.begin() + l, t.begin() + r + 1, a.begin() + l);
 
-    ClosestPairResult best{a[0], a[1], dist2(a[0], a[1])};
-
-    vector<PointI> tmp(n);
-    vector<PointI> strip;
-    strip.reserve(n);
-
-    auto cmp_y = [](PointI a, PointI b)
-    { return a.y != b.y ? a.y < b.y : a.x < b.x; };
-
-    auto update = [&](PointI x, PointI y)
-    {
-        i128 d = dist2(x, y);
-
-        if (d < best.d2)
-        {
-            best = {x, y, d};
+    int k = 0;
+    for (int i = l; i <= r; i++) {
+        int j = a[i];
+        i128 dx = (i128)p[j].x - x;
+        if (dx * dx >= d2) {
+            continue;
         }
-    };
-
-    function<void(int, int)> solve = [&](int l, int r)
-    {
-        // [l, r)
-        if (r - l <= 3)
-        {
-            for (int i = l; i < r; ++i)
-            {
-                for (int j = i + 1; j < r; ++j)
-                {
-                    update(a[i], a[j]);
-                }
+        for (int h = k; h >= 1; h--) {
+            i128 dy = (i128)p[j].y - p[t[h]].y;
+            if (dy * dy >= d2) {
+                break;
             }
-
-            sort(a.begin() + l, a.begin() + r, cmp_y);
-
-            return;
+            upd(j, t[h]);
         }
+        t[++k] = j;
+    }
+}
 
-        int m = (l + r) / 2;
-
-        // 递归会把区间改成按 y 排序，先保存分割线
-        i64 mid_x = a[m].x;
-
-        solve(l, m);
-        solve(m, r);
-
-        merge(a.begin() + l, a.begin() + m, a.begin() + m, a.begin() + r,
-              tmp.begin() + l, cmp_y);
-
-        copy(tmp.begin() + l, tmp.begin() + r, a.begin() + l);
-
-        strip.clear();
-
-        for (int i = l; i < r; ++i)
-        {
-            i128 dx = (i128)a[i].x - mid_x;
-
-            if (dx * dx < best.d2)
-            {
-                strip.push_back(a[i]);
-            }
-        }
-
-        // strip 已按 y 排序
-        for (int i = 0; i < (int)strip.size(); ++i)
-        {
-            for (int j = i - 1; j >= 0; --j)
-            {
-                i128 dy = (i128)strip[i].y - strip[j].y;
-
-                if (dy * dy >= best.d2)
-                {
-                    break;
-                }
-
-                update(strip[i], strip[j]);
-            }
-        }
-    };
-
-    solve(0, n);
-
-    return best;
+i128 closest() {
+    n = max(0, (int)p.size() - 1);
+    u = v = 0;
+    d2 = -1;
+    a.resize(n + 1);
+    t.assign(n + 1, 0);
+    iota(a.begin(), a.end(), 0);
+    if (n < 2) {
+        return d2;
+    }
+    upd(1, 2);
+    sort(a.begin() + 1, a.end(), [](int i, int j) {
+        return p[i] < p[j];
+    });
+    dfs(1, n);
+    return d2;
 }

@@ -2,14 +2,20 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include "poly_core.hpp"
-namespace poly998
-{
-inline Poly ogf_from_sequence(const vector<int> &seq)
-{
-    return Poly(seq);
+vector<int> a;
+Poly f;
+
+Poly ogf() {
+    f = Poly(a);
+    return f;
 }
-} // namespace poly998

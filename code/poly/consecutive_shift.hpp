@@ -2,115 +2,71 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include "poly_core.hpp"
-namespace poly998
-{
-inline vector<int> consecutive_value_shift(const vector<int> &y,
-                                           long long c, int m)
-{
-    c = norm(c);
-    int n = (int)y.size();
+vector<int> y, a, b, h, ans;
+ll c;
+int m;
 
-    if (m <= 0)
-    {
-        return {};
+vector<int> consecutive_shift() {
+    int n = max(0, (int)y.size() - 1), r = Poly::norm(c);
+    a.clear();
+    b.clear();
+    h.clear();
+    ans.assign(max(0, m) + 1, 0);
+    if (m <= 0 || !n) {
+        return ans;
     }
-    if (n == 0)
-    {
-        return vector<int>(m);
+    if (n == 1) {
+        fill(ans.begin() + 1, ans.end(), Poly::norm(y[1]));
+        return ans;
     }
-
-    assert(n < MOD);
-
-    ensure_fact(n - 1);
-
-    int len = n + m - 1;
-    vector<int> vals(len);
-
-    for (int p = 0; p < len; ++p)
-    {
-        vals[p] = norm(c + p - (n - 1LL));
-    }
-
-    vector<int> invs = batch_inv(vals);
-    vector<int> a(n);
-
-    for (int i = 0; i < n; ++i)
-    {
-        long long v =
-            1LL * norm(y[i]) * ifac[i] % MOD * ifac[n - 1 - i] % MOD;
-
-        if ((n - 1 - i) & 1)
-        {
-            v = v ? MOD - v : 0;
-        }
-
-        a[i] = (int)v;
-    }
-
-    vector<int> conv = convolution(a, invs);
-
-    int zeros = 0;
-    long long prod = 1;
-
-    for (int p = 0; p < n; ++p)
-    {
-        if (vals[p] == 0)
-        {
-            ++zeros;
-        }
-        else
-        {
-            prod = prod * vals[p] % MOD;
+    assert(2LL * n + m - 2 <= (1 << 23));
+    Poly::Fact t;
+    t.ensure(n - 1);
+    a.assign(n + 1, 0);
+    for (int i = 1; i <= n; i++) {
+        a[i] = (ll)Poly::norm(y[i]) * t.ifac[i] % Poly::mod * t.ifac[n - i + 1] % Poly::mod;
+        if ((n - i) & 1) {
+            a[i] = Poly::norm(-a[i]);
         }
     }
+    b.resize(n + m);
+    for (int i = 1; i < (int)b.size(); i++) {
+        b[i] = Poly::norm((ll)r + i - n);
+    }
+    h = Poly::batch(b);
+    a = Poly::convolution(a, h);
 
-    vector<int> ans(m);
-
-    for (int j = 0; j < m; ++j)
-    {
-        int x = norm(c + j);
-
-        if (x < n)
-        {
-            ans[j] = norm(y[x]);
-        }
-        else
-        {
-            assert(zeros == 0);
-            ans[j] = (int)(prod * conv[j + n - 1] % MOD);
-        }
-
-        if (j + 1 == m)
-        {
-            break;
-        }
-
-        int out = j;
-        int in = j + n;
-
-        if (vals[out] == 0)
-        {
-            --zeros;
-        }
-        else
-        {
-            prod = prod * invs[out] % MOD;
-        }
-
-        if (vals[in] == 0)
-        {
-            ++zeros;
-        }
-        else
-        {
-            prod = prod * vals[in] % MOD;
+    ll p = 1;
+    for (int i = 1; i <= n; i++) {
+        if (b[i]) {
+            p = p * b[i] % Poly::mod;
         }
     }
-
+    for (int i = 1; i <= m; i++) {
+        int x = Poly::norm((ll)r + i - 1);
+        if (x < n) {
+            ans[i] = Poly::norm(y[x + 1]);
+        } else {
+            ans[i] = p * a[n + i - 1] % Poly::mod;
+        }
+        if (i < m) {
+            if (b[i]) {
+                p = p * h[i] % Poly::mod;
+            }
+            if (b[n + i]) {
+                p = p * b[n + i] % Poly::mod;
+            }
+        }
+    }
     return ans;
 }
-} // namespace poly998

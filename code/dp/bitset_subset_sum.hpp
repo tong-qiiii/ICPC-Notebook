@@ -2,17 +2,24 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-template <size_t MAXC> bitset<MAXC + 1> subset_sum(const vector<int> &a)
-{
-    bitset<MAXC + 1> dp;
-    dp[0] = 1;
-    for (int i = 1; i < (int)a.size(); i++)
-    {
-        assert(a[i] >= 0);
+const int MAXC = 200000;
+int n;
+vector<int> a;
+bitset<MAXC + 1> dp;
+
+void subset_sum() {
+    dp = 1;
+    for (int i = 1; i <= n; i++) {
         dp |= dp << a[i];
     }
-    return dp;
 }

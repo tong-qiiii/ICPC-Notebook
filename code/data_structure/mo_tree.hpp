@@ -2,200 +2,100 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct Query
-{
-    int l, r, id, extra;
+struct MoTree {
+    using T = long long;
+    vector<T> ans;
+    vector<int> fa, dep, up, in, e;
+
+    void dfs(const vector<vector<int>> &g, int u, int p) {
+        fa[u] = up[u] = p;
+        dep[u] = dep[p] + 1;
+        int x = up[p], y = up[x];
+        if (dep[p] - dep[x] == dep[x] - dep[y]) {
+            up[u] = y;
+        }
+        in[u] = e.size();
+        e.push_back(u);
+        for (int v : g[u]) {
+            if (v != p) {
+                dfs(g, v, u);
+            }
+        }
+        e.push_back(u);
+    }
+
+    int lca(int u, int v) {
+        while (u != v) {
+            if (in[u] < in[v]) {
+                swap(u, v);
+            }
+            if (in[up[u]] >= in[v]) {
+                u = up[u];
+            } else {
+                u = fa[u];
+            }
+        }
+        return u;
+    }
+
+    MoTree(const vector<vector<int>> &g, const vector<int> &a,
+           const vector<pair<int, int>> &q) : ans(q.size()), fa(g.size()),
+           dep(g.size()), up(g.size()), in(g.size()), e(1) {
+        if (g.size() > 1) {
+            dfs(g, 1, 0);
+        }
+        int m = (int)q.size() - 1;
+        int B = max(1, int((e.size() - 1) / sqrt(max(1, m))));
+        vector<array<int, 4>> ord;
+        for (int i = 1; i <= m; i++) {
+            auto [u, v] = q[i];
+            auto [l, r] = minmax({in[u], in[v]});
+            int b = (l - 1) / B;
+            if (b & 1) {
+                r = -r;
+            }
+            ord.push_back({b, r, l, i});
+        }
+        sort(ord.begin(), ord.end());
+
+        T now = 0;
+        vector<int> vis(g.size());
+        auto flip = [&](int u) {
+            if (vis[u]) {
+                now -= a[u];
+            } else {
+                now += a[u];
+            }
+            vis[u] ^= 1;
+        };
+        auto move = [&](int &p, int x) {
+            while (p < x) {
+                flip(e[++p]);
+            }
+            while (p > x) {
+                flip(e[p--]);
+            }
+        };
+
+        int L = 0, R = 0;
+        for (auto [b, r, l, i] : ord) {
+            move(L, l);
+            move(R, abs(r));
+            auto [u, v] = q[i];
+            int w = lca(u, v);
+            flip(w);
+            ans[i] = now;
+            flip(w);
+        }
+    }
 };
-
-template <class Add, class Del>
-vector<ll> mo_tree(const vector<vector<int>> &g,
-                   const vector<pair<int, int>> &paths, ll &now,
-                   Add add_node, Del del_node)
-{
-    int n = (int)g.size() - 1;
-    int m = (int)paths.size();
-    if (!n)
-    {
-        return {};
-    }
-    int LOG = 1;
-    while ((1LL << LOG) <= n)
-    {
-        ++LOG;
-    }
-
-    vector<vector<int>> fa(LOG, vector<int>(n + 1));
-    vector<int> dep(n + 1);
-    vector<int> in(n + 1), out(n + 1);
-    vector<int> euler(2 * n + 1);
-
-    int timer = 0;
-
-    auto dfs = [&](auto &&self, int u, int f) -> void
-    {
-        dep[u] = dep[f] + 1;
-        fa[0][u] = f;
-
-        for (int k = 1; k < LOG; ++k)
-        {
-            fa[k][u] = fa[k - 1][fa[k - 1][u]];
-        }
-
-        in[u] = ++timer;
-        euler[timer] = u;
-
-        for (int v : g[u])
-        {
-            if (v == f)
-            {
-                continue;
-            }
-
-            self(self, v, u);
-        }
-
-        out[u] = ++timer;
-        euler[timer] = u;
-    };
-
-    dfs(dfs, 1, 0);
-
-    auto lca = [&](int u, int v)
-    {
-        if (dep[u] < dep[v])
-        {
-            swap(u, v);
-        }
-
-        int d = dep[u] - dep[v];
-
-        for (int k = LOG - 1; k >= 0; --k)
-        {
-            if ((d >> k) & 1)
-            {
-                u = fa[k][u];
-            }
-        }
-
-        if (u == v)
-        {
-            return u;
-        }
-
-        for (int k = LOG - 1; k >= 0; --k)
-        {
-            if (fa[k][u] != fa[k][v])
-            {
-                u = fa[k][u];
-                v = fa[k][v];
-            }
-        }
-
-        return fa[0][u];
-    };
-
-    vector<Query> q(m);
-
-    for (int id = 0; id < m; ++id)
-    {
-        int u, v;
-        tie(u, v) = paths[id];
-
-        if (in[u] > in[v])
-        {
-            swap(u, v);
-        }
-
-        int p = lca(u, v);
-
-        if (p == u)
-        {
-            q[id] = {in[u], in[v], id, 0};
-        }
-        else
-        {
-            q[id] = {out[u], in[v], id, p};
-        }
-    }
-
-    int len = 2 * n;
-    int B = max(1, len / max(1, (int)sqrt(m)));
-
-    sort(q.begin(), q.end(),
-         [&](const Query &A, const Query &B_)
-         {
-             int ba = (A.l - 1) / B;
-             int bb = (B_.l - 1) / B;
-
-             if (ba != bb)
-             {
-                 return ba < bb;
-             }
-
-             // 奇偶块优化
-             if (ba & 1)
-             {
-                 return A.r > B_.r;
-             }
-
-             return A.r < B_.r;
-         });
-
-    vector<int> vis(n + 1);
-
-    auto flip = [&](int pos)
-    {
-        int u = euler[pos];
-
-        if (vis[u])
-        {
-            del_node(u);
-        }
-        else
-        {
-            add_node(u);
-        }
-
-        vis[u] ^= 1;
-    };
-
-    vector<ll> ans(m);
-
-    int L = 1, R = 0;
-
-    for (auto [l, r, id, extra] : q)
-    {
-        while (L > l)
-        {
-            flip(--L);
-        }
-        while (R < r)
-        {
-            flip(++R);
-        }
-        while (L < l)
-        {
-            flip(L++);
-        }
-        while (R > r)
-        {
-            flip(R--);
-        }
-
-        if (extra)
-        {
-            add_node(extra);
-            ans[id] = now;
-            del_node(extra);
-        }
-        else
-        {
-            ans[id] = now;
-        }
-    }
-
-    return ans;
-}

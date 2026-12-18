@@ -2,103 +2,85 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include "modint.hpp"
-template <int MOD> struct GaussM
-{
-    using Z = Mint<MOD>;
+int n, m, mod = 998244353;
+vector<vector<ll>> a, b;
+vector<ll> ans;
+vector<int> pos;
 
-    int solve(vector<vector<Z>> a, vector<Z> &ans) const
-    {
-        int n = a.size();
-        if (!n)
-        {
-            ans.clear();
-            return 0;
+ll power(ll a, ll k) {
+    ll ans = 1;
+    while (k > 0) {
+        if (k & 1) {
+            ans = ans * a % mod;
         }
-        int m = a[0].size() - 1;
+        a = a * a % mod;
+        k >>= 1;
+    }
+    return ans;
+}
 
-        vector<int> where(m, -1);
-        int row = 0;
-
-        for (int col = 0; col < m && row < n; ++col)
-        {
-            int sel = -1;
-
-            for (int i = row; i < n; ++i)
-            {
-                if (a[i][col] != Z(0))
-                {
-                    sel = i;
-                    break;
-                }
+int gauss() {
+    b = a;
+    ans.assign(m + 1, 0);
+    pos.assign(m + 1, 0);
+    for (int i = 1; i <= n; i++) {
+        for (int j = 1; j <= m + 1; j++) {
+            b[i][j] %= mod;
+            if (b[i][j] < 0) {
+                b[i][j] += mod;
             }
+        }
+    }
 
-            if (sel == -1)
-            {
+    int r = 0;
+    for (int c = 1; c <= m && r < n; c++) {
+        int k = r + 1;
+        while (k <= n && b[k][c] == 0) {
+            k++;
+        }
+        if (k > n) {
+            continue;
+        }
+
+        swap(b[++r], b[k]);
+        pos[c] = r;
+        ll t = power(b[r][c], mod - 2);
+        for (int j = c; j <= m + 1; j++) {
+            b[r][j] = b[r][j] * t % mod;
+        }
+        for (int i = 1; i <= n; i++) {
+            if (i == r || b[i][c] == 0) {
                 continue;
             }
-
-            swap(a[sel], a[row]);
-            where[col] = row;
-
-            Z inv = a[row][col].inv();
-
-            for (int j = col; j <= m; ++j)
-            {
-                a[row][j] *= inv;
-            }
-
-            for (int i = 0; i < n; ++i)
-            {
-                if (i == row || a[i][col] == Z(0))
-                {
-                    continue;
-                }
-
-                Z factor = a[i][col];
-
-                for (int j = col; j <= m; ++j)
-                {
-                    a[i][j] -= factor * a[row][j];
+            t = b[i][c];
+            for (int j = c; j <= m + 1; j++) {
+                b[i][j] -= t * b[r][j] % mod;
+                if (b[i][j] < 0) {
+                    b[i][j] += mod;
                 }
             }
-
-            ++row;
         }
-
-        for (int i = 0; i < n; ++i)
-        {
-            bool zero = true;
-
-            for (int j = 0; j < m; ++j)
-            {
-                if (a[i][j] != Z(0))
-                {
-                    zero = false;
-                    break;
-                }
-            }
-
-            if (zero && a[i][m] != Z(0))
-            {
-                ans.clear();
-                return -1;
-            }
-        }
-
-        ans.assign(m, 0);
-
-        for (int i = 0; i < m; ++i)
-        {
-            if (where[i] != -1)
-            {
-                ans[i] = a[where[i]][m];
-            }
-        }
-
-        return row;
     }
-};
+
+    for (int i = r + 1; i <= n; i++) {
+        if (b[i][m + 1] != 0) {
+            return -1;
+        }
+    }
+    for (int c = 1; c <= m; c++) {
+        if (pos[c] != 0) {
+            ans[c] = b[pos[c]][m + 1];
+        }
+    }
+    return r;
+}

@@ -2,168 +2,88 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct SeqBlock
-{
-    int n = 0;
-    int len = 0;
-    int num = 0;
+struct SeqBlock {
+    int n, B, m;
+    vector<ll> a, sum, tag;
+    vector<int> bel, L, R;
 
-    vector<ll> a;
-    vector<ll> sum;
-    vector<ll> tag;
-
-    vector<int> bel;
-    vector<int> L, R;
-
-    SeqBlock() = default;
-
-    SeqBlock(const vector<ll> &a)
-    {
-        build(a);
+    SeqBlock(vector<ll> a = {0})
+        : n((int)a.size() - 1), B(max(1, (int)sqrt(n))),
+          m((n + B - 1) / B), a(move(a)), sum(m + 1), tag(m + 1),
+          bel(n + 1), L(m + 1), R(m + 1) {
+        for (int k = 1; k <= m; k++) {
+            L[k] = (k - 1) * B + 1;
+            R[k] = min(n, k * B);
+            for (int i = L[k]; i <= R[k]; i++) {
+                bel[i] = k;
+            }
+            rebuild(k);
+        }
     }
 
-    void build(const vector<ll> &src)
-    {
-        a = src;
-        n = (int)a.size() - 1;
+    void build(vector<ll> a) {
+        *this = SeqBlock(move(a));
+    }
 
-        len = max(1, (int)sqrt(n));
-        num = (n + len - 1) / len;
+    void push(int k) {
+        for (int i = L[k]; i <= R[k]; i++) {
+            a[i] += tag[k];
+        }
+        tag[k] = 0;
+    }
 
-        sum.assign(num + 1, 0);
-        tag.assign(num + 1, 0);
+    void rebuild(int k) {
+        sum[k] = accumulate(a.begin() + L[k], a.begin() + R[k] + 1, 0LL);
+        sum[k] += tag[k] * (R[k] - L[k] + 1);
+    }
 
-        bel.assign(n + 1, 0);
-        L.assign(num + 1, 0);
-        R.assign(num + 1, 0);
+    void change(int p, ll v) {
+        int k = bel[p];
+        push(k);
+        a[p] = v;
+        rebuild(k);
+    }
 
-        for (int b = 1; b <= num; ++b)
-        {
-            L[b] = (b - 1) * len + 1;
-            R[b] = min(n, b * len);
-
-            for (int i = L[b]; i <= R[b]; ++i)
-            {
-                bel[i] = b;
-                sum[b] += a[i];
+    void modify(int l, int r, ll v) {
+        for (int k = bel[l]; k <= bel[r]; k++) {
+            int x = max(l, L[k]);
+            int y = min(r, R[k]);
+            if (x == L[k] && y == R[k]) {
+                tag[k] += v;
+                sum[k] += v * (R[k] - L[k] + 1);
+            } else {
+                push(k);
+                for (int i = x; i <= y; i++) {
+                    a[i] += v;
+                }
+                rebuild(k);
             }
         }
     }
 
-    void pushdown(int b)
-    {
-        if (!tag[b])
-        {
-            return;
-        }
-
-        for (int i = L[b]; i <= R[b]; ++i)
-        {
-            a[i] += tag[b];
-        }
-
-        tag[b] = 0;
-    }
-
-    void rebuild(int b)
-    {
-        sum[b] = 0;
-
-        for (int i = L[b]; i <= R[b]; ++i)
-        {
-            sum[b] += a[i];
-        }
-    }
-
-    void change(int pos, ll v)
-    {
-        int b = bel[pos];
-
-        pushdown(b);
-
-        a[pos] = v;
-
-        rebuild(b);
-    }
-
-    void modify(int l, int r, ll v)
-    {
-        int bl = bel[l];
-        int br = bel[r];
-
-        if (bl == br)
-        {
-            pushdown(bl);
-
-            for (int i = l; i <= r; ++i)
-            {
-                a[i] += v;
+    ll query(int l, int r) const {
+        ll ans = 0;
+        for (int k = bel[l]; k <= bel[r]; k++) {
+            int x = max(l, L[k]);
+            int y = min(r, R[k]);
+            if (x == L[k] && y == R[k]) {
+                ans += sum[k];
+            } else {
+                for (int i = x; i <= y; i++) {
+                    ans += a[i] + tag[k];
+                }
             }
-
-            rebuild(bl);
-            return;
         }
-
-        pushdown(bl);
-
-        for (int i = l; i <= R[bl]; ++i)
-        {
-            a[i] += v;
-        }
-
-        rebuild(bl);
-
-        for (int b = bl + 1; b < br; ++b)
-        {
-            tag[b] += v;
-            sum[b] += 1LL * (R[b] - L[b] + 1) * v;
-        }
-
-        pushdown(br);
-
-        for (int i = L[br]; i <= r; ++i)
-        {
-            a[i] += v;
-        }
-
-        rebuild(br);
-    }
-
-    ll query(int l, int r) const
-    {
-        int bl = bel[l];
-        int br = bel[r];
-
-        ll res = 0;
-
-        if (bl == br)
-        {
-            for (int i = l; i <= r; ++i)
-            {
-                res += a[i] + tag[bl];
-            }
-
-            return res;
-        }
-
-        for (int i = l; i <= R[bl]; ++i)
-        {
-            res += a[i] + tag[bl];
-        }
-
-        for (int b = bl + 1; b < br; ++b)
-        {
-            res += sum[b];
-        }
-
-        for (int i = L[br]; i <= r; ++i)
-        {
-            res += a[i] + tag[br];
-        }
-
-        return res;
+        return ans;
     }
 };

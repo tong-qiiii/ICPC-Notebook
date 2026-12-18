@@ -2,71 +2,54 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include <bits/stdc++.h>
-using namespace std;
+const ll INF = LLONG_MAX / 4;
+int n, k;
+vector<ll> s, dp, ndp;
 
-template <class F> vector<ll> divideConquerDP(int n, int K, F cost)
-{
-    const ll INF = LLONG_MAX / 4;
+ll cost(int l, int r) {
+    ll x = s[r] - s[l - 1];
+    return x * x;
+}
 
-    vector<ll> pre(n + 1, INF), cur(n + 1, INF);
-    pre[0] = 0;
-
-    for (int t = 1; t <= K; ++t)
-    {
-        fill(cur.begin(), cur.end(), INF);
-
-        auto solve = [&](auto &&self, int l, int r, int optL,
-                         int optR) -> void
-        {
-            if (l > r)
-            {
-                return;
-            }
-
-            int mid = (l + r) >> 1;
-            ll best = INF;
-            int bestPos = -1;
-            int R = min(mid - 1, optR);
-
-            for (int j = optL; j <= R; ++j)
-            {
-                if (pre[j] >= INF / 2)
-                {
-                    continue;
-                }
-
-                ll val = pre[j] + cost(j + 1, mid);
-                if (val < best)
-                {
-                    best = val;
-                    bestPos = j;
-                }
-            }
-
-            if (bestPos == -1)
-            {
-                bestPos = optL;
-            }
-            cur[mid] = best;
-
-            if (l == r)
-            {
-                return;
-            }
-            self(self, l, mid - 1, optL, bestPos);
-            self(self, mid + 1, r, bestPos, optR);
-        };
-
-        if (t <= n)
-        {
-            solve(solve, t, n, t - 1, n - 1);
-        }
-        pre.swap(cur);
+void calc(int l, int r, int L, int R) {
+    if (l > r) {
+        return;
     }
+    int mid = l + (r - l) / 2;
+    int p = L;
+    for (int j = L; j <= min(R, mid - 1); j++) {
+        if (dp[j] == INF) {
+            continue;
+        }
+        ll v = dp[j] + cost(j + 1, mid);
+        if (v < ndp[mid]) {
+            ndp[mid] = v;
+            p = j;
+        }
+    }
+    calc(l, mid - 1, L, p);
+    calc(mid + 1, r, p, R);
+}
 
-    return pre;
+void divide_conquer_dp() {
+    dp.assign(n + 1, INF);
+    if (k > n) {
+        return;
+    }
+    dp[0] = 0;
+    for (int t = 1; t <= k; t++) {
+        ndp.assign(n + 1, INF);
+        calc(t, n, t - 1, n - 1);
+        dp.swap(ndp);
+    }
 }

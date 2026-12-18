@@ -2,38 +2,36 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
-
-#ifndef pll
-#define pll pair<long long, long long>
+#ifndef ull
+using ull = unsigned long long;
 #endif
-inline ll count_pairs_small(int n, const vector<pll> &segs)
-{
-    int m = segs.size() - 1;
-    vector<vector<int>> by_l(n + 1);
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-    for (int i = 1; i <= m; i++)
-    {
-        auto [l, r] = segs[i];
-        by_l[l].push_back(r);
+int n;
+vector<pair<int, int>> seg;
+vector<int> mn;
+
+void init(int n_) {
+    n = n_;
+    seg.assign(1, {0, 0});
+}
+
+ll count_pairs_small() {
+    mn.assign(n + 2, n + 1);
+    for (int i = 1; i < (int)seg.size(); i++) {
+        auto [l, r] = seg[i];
+        mn[l] = min(mn[l], r);
     }
 
     ll ans = 0;
-    int mn = n + 1;
-
-    for (int l = n; l >= 1; l--)
-    {
-        for (int r : by_l[l])
-        {
-            mn = min(mn, r);
-        }
-
-        if (mn <= n)
-        {
-            ans += n - mn + 1;
-        }
+    for (int l = n; l >= 1; l--) {
+        mn[l] = min(mn[l], mn[l + 1]);
+        ans += n - mn[l] + 1;
     }
-
     return ans;
 }

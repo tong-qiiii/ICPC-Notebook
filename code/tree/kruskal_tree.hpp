@@ -2,177 +2,91 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct KRT
-{
-    struct Edge
-    {
-        int u, v;
-        ll w;
-        bool operator<(const Edge &o) const
-        {
-            return w < o.w;
+struct KRT {
+    int tot;
+    vector<int> fa, up, bel, siz, dfn, roots;
+    vector<long long> val;
+
+    int find(int u) {
+        if (bel[u] != u) {
+            bel[u] = find(bel[u]);
         }
-    };
-
-    int n = 0, tot = 0, lg = 0, timer = 0;
-    vector<Edge> edges;
-    vector<vector<int>> g, fa;
-    vector<ll> val;
-    vector<int> dep, siz, dfn, bel, roots;
-    KRT(int n = 0)
-    {
-        init(n);
+        return bel[u];
     }
 
-    void init(int n_)
-    {
-        n = n_;
-        tot = n;
-        timer = 0;
-        lg = 1;
-        while ((1LL << lg) <= 2LL * n)
-        {
-            lg++;
-        }
-        edges.clear();
-        roots.clear();
-    }
-
-    void add(int u, int v, ll w)
-    {
-        edges.push_back({u, v, w});
-    }
-
-    void build()
-    {
-        sort(edges.begin(), edges.end());
-        int N = 2 * n + 5;
-        tot = n;
-        timer = 0;
-        g.assign(N, {});
-        fa.assign(lg, vector<int>(N));
-        val.assign(N, 0);
-        dep.assign(N, 0);
-        siz.assign(N, 0);
-        dfn.assign(N, 0);
-        bel.assign(N, 0);
-        roots.clear();
-        dsu.resize(N);
-        iota(dsu.begin(), dsu.end(), 0);
-        for (auto [u, v, w] : edges)
-        {
-            int fu = find(u);
-            int fv = find(v);
-            if (fu == fv)
-            {
+    KRT(int n, vector<tuple<long long, int, int>> &e)
+        : tot(n), fa(2 * n + 1), up(fa), bel(fa), siz(2 * n + 1, 1), dfn(fa), val(2 * n + 1) {
+        iota(bel.begin(), bel.end(), 0);
+        sort(e.begin(), e.end());
+        for (auto [w, u, v] : e) {
+            u = find(u);
+            v = find(v);
+            if (u == v) {
                 continue;
             }
-            int p = ++tot;
-            val[p] = w;
-            g[p].push_back(fu);
-            g[p].push_back(fv);
-            dsu[fu] = dsu[fv] = p;
-            dsu[p] = p;
+            val[++tot] = w;
+            fa[u] = fa[v] = tot;
+            bel[u] = bel[v] = tot;
+            siz[tot] = siz[u] + siz[v];
+            dfn[v] = siz[u];
         }
-        for (int u = 1; u <= tot; u++)
-        {
-            if (dsu[u] == u)
-            {
+
+        vector<int> dep(tot + 1);
+        for (int u = tot, pos = 1; u; u--) {
+            int p = fa[u], v = up[p];
+            if (!p) {
                 roots.push_back(u);
-                dep[u] = 1;
-                dfs(u, u);
+                dfn[u] = pos;
+                pos += siz[u];
+                up[u] = u;
+                continue;
             }
-        }
-        for (int k = 1; k < lg; k++)
-        {
-            for (int u = 1; u <= tot; u++)
-            {
-                fa[k][u] = fa[k - 1][fa[k - 1][u]];
+            bel[u] = bel[p];
+            dfn[u] += dfn[p];
+            dep[u] = dep[p] + 1;
+            up[u] = p;
+            if (dep[p] - dep[v] == dep[v] - dep[up[v]]) {
+                up[u] = up[v];
             }
         }
     }
 
-    bool connected(int u, int v) const
-    {
-        return bel[u] == bel[v];
+    bool anc(int u, int v) const {
+        return dfn[u] <= dfn[v] && dfn[v] + siz[v] <= dfn[u] + siz[u];
     }
 
-    int lca(int u, int v) const
-    {
-        if (!connected(u, v))
-        {
+    int lca(int u, int v) const {
+        if (bel[u] != bel[v]) {
             return 0;
         }
-        if (dep[u] < dep[v])
-        {
-            swap(u, v);
-        }
-        int d = dep[u] - dep[v];
-        for (int k = 0; k < lg; k++)
-        {
-            if (d >> k & 1)
-            {
-                u = fa[k][u];
-            }
-        }
-        if (u == v)
-        {
-            return u;
-        }
-        for (int k = lg - 1; k >= 0; k--)
-        {
-            if (fa[k][u] != fa[k][v])
-            {
-                u = fa[k][u];
-                v = fa[k][v];
-            }
-        }
-        return fa[0][u];
-    }
-
-    ll bottleneck(int u, int v) const
-    {
-        return val[lca(u, v)];
-    }
-
-    int climb(int u, ll x) const
-    {
-        for (int k = lg - 1; k >= 0; k--)
-        {
-            int v = fa[k][u];
-            if (v && val[v] <= x)
-            {
-                u = v;
+        while (!anc(u, v)) {
+            if (anc(up[u], v)) {
+                u = fa[u];
+            } else {
+                u = up[u];
             }
         }
         return u;
     }
-private:
-    vector<int> dsu;
-    int find(int x)
-    {
-        return dsu[x] == x ? x : dsu[x] = find(dsu[x]);
-    }
 
-    void dfs(int u, int root)
-    {
-        bel[u] = root;
-        dfn[u] = timer + 1;
-        if (u <= n)
-        {
-            siz[u] = 1;
-            timer++;
-            return;
+    int climb(int u, long long x) const {
+        while (fa[u] && val[fa[u]] <= x) {
+            if (val[up[u]] <= x) {
+                u = up[u];
+            } else {
+                u = fa[u];
+            }
         }
-        for (int v : g[u])
-        {
-            fa[0][v] = u;
-            dep[v] = dep[u] + 1;
-            dfs(v, root);
-            siz[u] += siz[v];
-        }
+        return u;
     }
 };

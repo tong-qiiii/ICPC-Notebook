@@ -1,84 +1,94 @@
 #pragma once
 #include <bits/stdc++.h>
 using namespace std;
-#include "rollback_dsu.hpp"
+#ifndef ll
+using ll = long long;
+#endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct DynCon
-{
-    int n;
+struct DynCon {
     vector<array<int, 3>> op;
+    vector<vector<pair<int, int>>> g;
+    vector<int> ans;
+    RollbackDSU d;
 
-    DynCon(int n) : n(n)
-    {
-    }
+    DynCon(int n) : op(1), g(), ans(1), d(n) {}
 
-    // type: 1 加边，-1 删去一份边，0 查询连通性。
-    void add(int type, int u, int v)
-    {
-        assert(type >= -1 && type <= 1);
-        assert(u >= 1 && u <= n && v >= 1 && v <= n);
-        if (u > v) swap(u, v);
+    void add(int type, int u, int v) {
+        if (op.empty()) {
+            op.resize(1);
+        }
+        if (u > v) {
+            swap(u, v);
+        }
         op.push_back({type, u, v});
     }
 
-    vector<int> work() const
-    {
-        int q = op.size();
-        if (!q) return {};
-        vector<vector<pair<int, int>>> seg(4 * q);
-        auto put = [&](auto &&self, int p, int l, int r,
-                       int ql, int qr, pair<int, int> e) -> void
-        {
-            if (ql > qr) return;
-            if (ql <= l && r <= qr)
-            {
-                seg[p].push_back(e);
-                return;
+    void insert(int k, int l, int r, int ql, int qr, pair<int, int> e) {
+        if (ql <= l && r <= qr) {
+            g[k].push_back(e);
+            return;
+        }
+        int mid = (l + r) / 2;
+        if (ql <= mid) {
+            insert(k * 2, l, mid, ql, qr, e);
+        }
+        if (qr > mid) {
+            insert(k * 2 + 1, mid + 1, r, ql, qr, e);
+        }
+    }
+
+    void dfs(int k, int l, int r) {
+        int snap = d.snapshot();
+        for (auto [u, v] : g[k]) {
+            d.merge(u, v);
+        }
+        if (l == r) {
+            auto [type, u, v] = op[l];
+            if (type == 0) {
+                ans.push_back(d.same(u, v));
             }
+        } else {
             int mid = (l + r) / 2;
-            if (ql <= mid) self(self, p * 2, l, mid, ql, qr, e);
-            if (qr > mid) self(self, p * 2 + 1, mid + 1, r, ql, qr, e);
-        };
-        map<pair<int, int>, pair<int, int>> active;
-        for (int i = 0; i < q; i++)
-        {
+            dfs(k * 2, l, mid);
+            dfs(k * 2 + 1, mid + 1, r);
+        }
+        d.rollback(snap);
+    }
+
+    vector<int> work() {
+        int q = (int)op.size() - 1;
+        ans.assign(1, 0);
+        if (q <= 0) {
+            return ans;
+        }
+        g.assign(4 * q + 4, {});
+        map<pair<int, int>, pair<int, int>> mp;
+        for (int i = 1; i <= q; i++) {
             auto [type, u, v] = op[i];
-            if (!type) continue;
-            auto &s = active[{u, v}];
-            if (type == 1)
-            {
-                if (!s.first++) s.second = i;
+            if (type == 0) {
+                continue;
             }
-            else
-            {
-                assert(s.first > 0);
-                if (!--s.first) put(put, 1, 0, q - 1, s.second, i - 1, {u, v});
+            auto &[cnt, l] = mp[{u, v}];
+            if (cnt == 0) {
+                l = i;
+            }
+            cnt += type;
+            if (cnt == 0) {
+                insert(1, 1, q, l, i - 1, {u, v});
+                mp.erase({u, v});
             }
         }
-        for (auto [e, s] : active)
-        {
-            if (s.first) put(put, 1, 0, q - 1, s.second, q - 1, e);
+        for (auto [e, state] : mp) {
+            insert(1, 1, q, state.second, q, e);
         }
-        RollbackDSU d(n);
-        vector<int> ans;
-        auto dfs = [&](auto &&self, int p, int l, int r) -> void
-        {
-            int snap = d.snapshot();
-            for (auto [u, v] : seg[p]) d.merge(u, v);
-            if (l == r)
-            {
-                auto [type, u, v] = op[l];
-                if (!type) ans.push_back(d.same(u, v));
-            }
-            else
-            {
-                int mid = (l + r) / 2;
-                self(self, p * 2, l, mid);
-                self(self, p * 2 + 1, mid + 1, r);
-            }
-            d.rollback(snap);
-        };
-        dfs(dfs, 1, 0, q - 1);
+        dfs(1, 1, q);
         return ans;
     }
 };

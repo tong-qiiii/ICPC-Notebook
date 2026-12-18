@@ -2,36 +2,45 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-// 仅适用于非负边权；路径和须在 ll 范围内。
-inline tuple<ll, int, int> tree_diameter_dfs(
-    const vector<vector<pair<int, ll>>>& g)
-{
-    int n = (int)g.size() - 1;
-    if (n <= 0)
-    {
-        return {0, 0, 0};
+int n, s, t;
+ll len;
+vector<vector<pair<int, ll>>> g;
+
+void add(int u, int v, ll w = 1) {
+    g[u].push_back({v, w});
+    g[v].push_back({u, w});
+}
+
+pair<ll, int> dfs(int u, int p) {
+    pair<ll, int> ans = {0, u};
+    for (auto [v, w] : g[u]) {
+        if (v == p) {
+            continue;
+        }
+        auto [d, t] = dfs(v, u);
+        if (d + w > ans.first) {
+            ans = {d + w, t};
+        }
     }
-    int s = 1, t = 1;
-    ll ans = 0;
-    auto dfs = [&](auto&& self, int u, int fa, ll dis) -> void
-    {
-        if (dis > ans)
-        {
-            ans = dis;
-            t = u;
-        }
-        for (auto [v, w] : g[u])
-        {
-            if (v == fa) continue;
-            self(self, v, u, dis + w);
-        }
-    };
-    dfs(dfs, 1, 0, 0);
-    s = t;
-    ans = 0;
-    dfs(dfs, s, 0, 0);
-    return {ans, s, t};
+    return ans;
+}
+
+void diameter() {
+    len = 0;
+    s = t = 0;
+    if (n == 0) {
+        return;
+    }
+    s = dfs(1, 0).second;
+    tie(len, t) = dfs(s, 0);
 }

@@ -2,71 +2,33 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include <bits/stdc++.h>
-using namespace std;
+int n;
+vector<ll> f;
 
-inline void sosSubset(vector<ll> &f, int n)
-{
-    int S = 1 << n;
-
-    for (int i = 0; i < n; ++i)
-    {
-        for (int mask = 0; mask < S; ++mask)
-        {
-            if (mask >> i & 1)
-            {
-                f[mask] += f[mask ^ (1 << i)];
+void sos(bool sup = false, bool inv = false) {
+    for (int b = 1; b < (1 << n); b <<= 1) {
+        for (int s = 0; s < (1 << n); s++) {
+            if (s & b) {
+                continue;
             }
-        }
-    }
-}
-
-inline void mobiusSubset(vector<ll> &f, int n)
-{
-    int S = 1 << n;
-
-    for (int i = 0; i < n; ++i)
-    {
-        for (int mask = 0; mask < S; ++mask)
-        {
-            if (mask >> i & 1)
-            {
-                f[mask] -= f[mask ^ (1 << i)];
+            int x = s | b, y = s;
+            if (sup) {
+                swap(x, y);
             }
-        }
-    }
-}
-
-inline void sosSuperset(vector<ll> &f, int n)
-{
-    int S = 1 << n;
-
-    for (int i = 0; i < n; ++i)
-    {
-        for (int mask = 0; mask < S; ++mask)
-        {
-            if (!(mask >> i & 1))
-            {
-                f[mask] += f[mask | (1 << i)];
-            }
-        }
-    }
-}
-
-inline void mobiusSuperset(vector<ll> &f, int n)
-{
-    int S = 1 << n;
-
-    for (int i = 0; i < n; ++i)
-    {
-        for (int mask = 0; mask < S; ++mask)
-        {
-            if (!(mask >> i & 1))
-            {
-                f[mask] -= f[mask | (1 << i)];
+            if (inv) {
+                f[x] -= f[y];
+            } else {
+                f[x] += f[y];
             }
         }
     }

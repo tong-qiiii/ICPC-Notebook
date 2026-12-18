@@ -2,213 +2,126 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
-
-using i64 = long long;
-using i128 = __int128_t;
+#ifndef ull
+using ull = unsigned long long;
+#endif
 #ifndef db
-#define db double
+using db = double;
 #endif
+using i128 = __int128;
 
-const db EPS = 1e-9;
-const db PI = acos(-1.0);
+using db = double;
+const db EPS = 1e-9, PI = acos(-1.0);
 
-inline int sgn(db x)
-{
+int sgn(long double x) {
     return (x > EPS) - (x < -EPS);
 }
 
-inline int sgn(i128 x)
-{
-    return (x > 0) - (x < 0);
-}
+template<class T>
+struct Point {
+    using W = conditional_t<is_integral_v<T>, i128, T>;
+    using R = conditional_t<is_integral_v<T>, long double, T>;
+    T x = 0, y = 0;
 
-inline i128 abs128(i128 x)
-{
-    return x >= 0 ? x : -x;
-}
-
-template <class T> struct Point
-{
-    T x{}, y{};
-
-    Point() = default;
-    Point(T x_, T y_) : x(x_), y(y_)
-    {
+    Point operator+(Point b) const {
+        return {x + b.x, y + b.y};
     }
 
-    Point operator+(const Point &p) const
-    {
-        return {x + p.x, y + p.y};
+    Point operator-(Point b) const {
+        return {x - b.x, y - b.y};
     }
 
-    Point operator-(const Point &p) const
-    {
-        return {x - p.x, y - p.y};
-    }
-
-    Point operator*(T k) const
-    {
+    Point operator*(T k) const {
         return {x * k, y * k};
     }
 
-    Point &operator+=(const Point &p)
-    {
-        x += p.x;
-        y += p.y;
-        return *this;
+    Point operator/(T k) const {
+        return {x / k, y / k};
     }
 
-    Point &operator-=(const Point &p)
-    {
-        x -= p.x;
-        y -= p.y;
-        return *this;
+    friend Point operator*(T k, Point a) {
+        return a * k;
     }
 
-    bool operator==(const Point &p) const
-    {
-        return x == p.x && y == p.y;
+    bool operator<(Point b) const {
+        return tie(x, y) < tie(b.x, b.y);
     }
 
-    bool operator!=(const Point &p) const
-    {
-        return !(*this == p);
+    bool operator==(Point b) const {
+        return x == b.x && y == b.y;
     }
 
-    bool operator<(const Point &p) const
-    {
-        return x != p.x ? x < p.x : y < p.y;
+    friend bool same_point(Point a, Point b) {
+        return !sgn((W)a.x - b.x) && !sgn((W)a.y - b.y);
+    }
+
+    friend W dot(Point a, Point b) {
+        return (W)a.x * b.x + (W)a.y * b.y;
+    }
+
+    friend W cross(Point a, Point b) {
+        return (W)a.x * b.y - (W)a.y * b.x;
+    }
+
+    friend W cross(Point a, Point b, Point c) {
+        return ((W)b.x - a.x) * ((W)c.y - a.y)
+             - ((W)b.y - a.y) * ((W)c.x - a.x);
+    }
+
+    friend int orient(Point a, Point b, Point c) {
+        return sgn(cross(a, b, c));
+    }
+
+    friend W len2(Point a) {
+        return dot(a, a);
+    }
+
+    friend W norm(Point a) {
+        return len2(a);
+    }
+
+    friend W dist2(Point a, Point b) {
+        W x = (W)a.x - b.x, y = (W)a.y - b.y;
+        return x * x + y * y;
+    }
+
+    friend R dist(Point a, Point b) {
+        R x = (W)a.x - b.x, y = (W)a.y - b.y;
+        return hypot(x, y);
+    }
+
+    friend R len(Point a) {
+        return dist(a, {});
+    }
+
+    friend Point perp(Point a) {
+        return {-a.y, a.x};
+    }
+
+    friend R angle(Point a, Point b) {
+        if constexpr (is_floating_point_v<T>) {
+            a = a / max(abs(a.x), abs(a.y));
+            b = b / max(abs(b.x), abs(b.y));
+        }
+        return atan2(abs((R)cross(a, b)), (R)dot(a, b));
     }
 };
 
-template <class T> Point<T> operator*(T k, const Point<T> &p)
-{
-    return p * k;
-}
-
-using PointI = Point<i64>;
+using PointI = Point<ll>;
 using PointD = Point<db>;
 
-inline PointD operator/(PointD p, db k)
-{
-    return {p.x / k, p.y / k};
+bool same_point(PointD a, PointD b);
+
+PointD toD(PointI a) {
+    return {(db)a.x, (db)a.y};
 }
 
-inline PointD toD(PointI p)
-{
-    return {(db)p.x, (db)p.y};
-}
-
-inline i128 dot(PointI a, PointI b)
-{
-    return (i128)a.x * b.x + (i128)a.y * b.y;
-}
-
-inline db dot(PointD a, PointD b)
-{
-    return a.x * b.x + a.y * b.y;
-}
-
-inline i128 cross(PointI a, PointI b)
-{
-    return (i128)a.x * b.y - (i128)a.y * b.x;
-}
-
-inline db cross(PointD a, PointD b)
-{
-    return a.x * b.y - a.y * b.x;
-}
-
-// Avoid long long subtraction before promotion.
-inline i128 cross(PointI a, PointI b, PointI c)
-{
-    return ((i128)b.x - a.x) * ((i128)c.y - a.y) -
-           ((i128)b.y - a.y) * ((i128)c.x - a.x);
-}
-
-inline db cross(PointD a, PointD b, PointD c)
-{
-    return cross(b - a, c - a);
-}
-
-template <class T> auto len2(Point<T> a)
-{
-    return dot(a, a);
-}
-
-template <class T> auto norm(Point<T> a)
-{
-    return len2(a);
-}
-
-inline i128 dist2(PointI a, PointI b)
-{
-    i128 dx = (i128)a.x - b.x;
-    i128 dy = (i128)a.y - b.y;
-    return dx * dx + dy * dy;
-}
-
-inline db dist2(PointD a, PointD b)
-{
-    return len2(a - b);
-}
-
-inline long double len(PointI a)
-{
-    return sqrt((long double)len2(a));
-}
-
-inline db len(PointD a)
-{
-    return sqrt(len2(a));
-}
-
-inline long double dist(PointI a, PointI b)
-{
-    return sqrt((long double)dist2(a, b));
-}
-
-inline db dist(PointD a, PointD b)
-{
-    return sqrt(dist2(a, b));
-}
-
-template <class T> Point<T> perp(Point<T> a)
-{
-    return {-a.y, a.x};
-}
-
-template <class T> bool same_point(Point<T> a, Point<T> b)
-{
-    return a == b;
-}
-
-inline bool same_point(PointD a, PointD b)
-{
-    return sgn(a.x - b.x) == 0 && sgn(a.y - b.y) == 0;
-}
-
-// pre: |a| > 0
-inline PointD unit(PointD a)
-{
+PointD unit(PointD a) {
     return a / len(a);
 }
 
-inline PointD rotate(PointD a, db rad)
-{
-    db c = cos(rad), s = sin(rad);
-    return {a.x * c - a.y * s, a.x * s + a.y * c};
-}
-
-// pre: a,b != 0
-inline db angle(PointD a, PointD b)
-{
-    return atan2(fabs(cross(a, b)), dot(a, b));
-}
-
-template <class T> auto orient(Point<T> a, Point<T> b, Point<T> c)
-{
-    return sgn(cross(a, b, c));
+PointD rotate(PointD a, db rad) {
+    return a * cos(rad) + perp(a) * sin(rad);
 }

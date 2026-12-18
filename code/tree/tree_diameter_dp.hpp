@@ -2,42 +2,53 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-// 允许负边和零边路径；全负边返回 0，端点可以相同。
-inline tuple<ll, int, int> tree_diameter_dp(
-    const vector<vector<pair<int, ll>>>& g)
-{
-    int n = (int)g.size() - 1;
-    if (n <= 0)
-    {
-        return {0, 0, 0};
-    }
-    ll ans = 0;
-    int s = 1, t = 1;
-    auto dfs = [&](auto&& self, int u, int fa) -> pair<ll, int>
-    {
-        pair<ll, int> best{0, u};
-        for (auto [v, w] : g[u])
-        {
-            if (v == fa) continue;
-            auto [len, id] = self(self, v, u);
-            len += w;
-            // 先拼接，再更新，保证两段来自不同子树。
-            if (best.first + len > ans)
-            {
-                ans = best.first + len;
-                s = best.second;
-                t = id;
-            }
-            if (len > best.first)
-            {
-                best = {len, id};
-            }
+int n, s, t;
+ll len;
+vector<vector<pair<int, ll>>> g;
+
+void add(int u, int v, ll w = 1) {
+    g[u].push_back({v, w});
+    g[v].push_back({u, w});
+}
+
+pair<ll, int> dfs(int u, int p) {
+    ll best = 0;
+    int id = u;
+    for (auto [v, w] : g[u]) {
+        if (v == p) {
+            continue;
         }
-        return best;
-    };
-    dfs(dfs, 1, 0);
-    return {ans, s, t};
+        auto [d, k] = dfs(v, u);
+        d += w;
+        if (best + d > len) {
+            len = best + d;
+            s = id;
+            t = k;
+        }
+        if (d > best) {
+            best = d;
+            id = k;
+        }
+    }
+    return {best, id};
+}
+
+void diameter() {
+    len = 0;
+    s = t = 0;
+    if (n == 0) {
+        return;
+    }
+    s = t = 1;
+    dfs(1, 0);
 }

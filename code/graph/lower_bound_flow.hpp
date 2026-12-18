@@ -2,67 +2,116 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
-#include "dinic.hpp"
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct LowerBoundFlow
-{
-    struct Info
-    {
-        int u, idx;
-        ll low, cap;
+struct LowerBoundFlow {
+    struct Edge {
+        int v, rev;
+        i128 c;
     };
 
-    int n, S, T;
-    Dinic dinic;
-    vector<ll> bal;
-    vector<Info> edges;
-    bool done = false, ok = false;
+    static constexpr i128 INF = (i128)1 << 120;
+    int n, s, t;
+    bool done, ok;
+    vector<vector<int>> g;
+    vector<Edge> e;
+    vector<pair<int, ll>> pos;
+    vector<i128> bal;
+    vector<int> dis, it;
 
-    LowerBoundFlow(int n_) : n(n_), S(n + 1), T(n + 2), dinic(n + 2), bal(n + 1)
-    {
+    LowerBoundFlow(int n = 0) : n(n), s(n + 1), t(n + 2), done(false), ok(false), g(n + 3, vector<int>(1)), e(1), pos(1), bal(n + 3), dis(n + 3, -1), it(n + 3, 1) {}
+
+    int edge(int u, int v, i128 c) {
+        int id = e.size();
+        e.push_back({v, id + 1, c});
+        e.push_back({u, id, 0});
+        g[u].push_back(id);
+        g[v].push_back(id + 1);
+        return id;
     }
 
-    int add(int u, int v, ll low, ll high)
-    {
-        assert(!done && 0 <= low && low <= high);
-        int idx = dinic.add(u, v, high - low);
-
+    int add(int u, int v, ll low, ll high) {
+        int id = edge(u, v, (i128)high - low);
+        pos.push_back({id, low});
         bal[u] -= low;
         bal[v] += low;
-        edges.push_back({u, idx, low, high - low});
-
-        return (int)edges.size() - 1;
+        return (int)pos.size() - 1;
     }
 
-    bool work()
-    {
-        if (done) return ok;
-        done = true;
-        ll need = 0;
-
-        for (int u = 1; u <= n; ++u)
-        {
-            if (bal[u] > 0)
-            {
-                dinic.add(S, u, bal[u]);
-                need += bal[u];
-            }
-            else if (bal[u] < 0)
-            {
-                dinic.add(u, T, -bal[u]);
+    bool bfs() {
+        dis.assign(n + 3, -1);
+        queue<int> q;
+        dis[s] = 0;
+        q.push(s);
+        while (!q.empty()) {
+            int u = q.front();
+            q.pop();
+            for (int i = 1; i < (int)g[u].size(); ++i) {
+                const Edge &a = e[g[u][i]];
+                int v = a.v;
+                if (a.c > 0 && dis[v] == -1) {
+                    dis[v] = dis[u] + 1;
+                    q.push(v);
+                }
             }
         }
-
-        return ok = dinic.maxflow(S, T) == need;
+        return dis[t] != -1;
     }
 
-    ll edgeFlow(int id) const
+    i128 dfs(int u, i128 f) {
+        if (u == t) {
+            return f;
+        }
+        for (int &i = it[u]; i < (int)g[u].size(); ++i) {
+            int id = g[u][i];
+            int v = e[id].v;
+            if (e[id].c > 0 && dis[v] == dis[u] + 1) {
+                i128 d = dfs(v, min(f, e[id].c));
+                if (d > 0) {
+                    e[id].c -= d;
+                    e[e[id].rev].c += d;
+                    return d;
+                }
+            }
+        }
+        return 0;
+    }
 
-    {
-        assert(done && ok);
-        auto [u, idx, low, cap] = edges[id];
-        return low + cap - dinic.g[u][idx].cap;
+    bool work() {
+        if (done) {
+            return ok;
+        }
+        done = true;
+        i128 need = 0;
+        for (int u = 1; u <= n; ++u) {
+            if (bal[u] > 0) {
+                edge(s, u, bal[u]);
+                need += bal[u];
+            } else if (bal[u] < 0) {
+                edge(u, t, -bal[u]);
+            }
+        }
+        i128 f = 0;
+        while (bfs()) {
+            it.assign(n + 3, 1);
+            while (i128 d = dfs(s, INF)) {
+                f += d;
+            }
+        }
+        ok = f == need;
+        return ok;
+    }
+
+    ll edgeFlow(int id) {
+        auto [i, low] = pos[id];
+        return (ll)(low + e[e[i].rev].c);
     }
 };

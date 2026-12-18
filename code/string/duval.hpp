@@ -2,45 +2,37 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include <bits/stdc++.h>
-using namespace std;
+int n;
+string s;
+vector<pair<int, int>> ans;
 
-inline vector<pair<int, int>> duval(const string &s)
-{
-    int n = s.size();
-    vector<pair<int, int>> res;
-
-    int i = 0;
-
-    while (i < n)
-    {
+void duval() {
+    ans.assign(1, {0, 0});
+    int i = 1;
+    while (i <= n) {
         int j = i + 1, k = i;
-
-        while (j < n && s[k] <= s[j])
-        {
-            if (s[k] < s[j])
-            {
+        while (j <= n && (unsigned char)s[k] <= (unsigned char)s[j]) {
+            if (s[k] == s[j]) {
+                k++;
+            } else {
                 k = i;
             }
-            else
-            {
-                ++k;
-            }
-
-            ++j;
+            j++;
         }
-
         int len = j - k;
-
-        while (i <= k)
-        {
-            res.push_back({i, i + len});
+        while (i <= k) {
+            ans.push_back({i, i + len - 1});
             i += len;
         }
     }
-
-    return res;
 }

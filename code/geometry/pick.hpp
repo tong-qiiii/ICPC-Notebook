@@ -2,54 +2,40 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include "polygon.hpp"
-inline i128 gcd128(i128 a, i128 b)
-{
-    a = abs128(a);
-    b = abs128(b);
+ull gap(ll a, ll b) {
+    return (i128)max(a, b) - min(a, b);
+}
 
-    while (b)
-    {
-        i128 t = a % b;
-        a = b;
-        b = t;
+i128 grid(PointI a, PointI b) {
+    return (i128)gcd(gap(a.x, b.x), gap(a.y, b.y)) + 1;
+}
+
+i128 border(const vector<PointI> &p) {
+    int n = (int)p.size() - 1;
+    i128 b = 0;
+    for (int i = 1; i <= n; i++) {
+        b += grid(p[i], p[i % n + 1]) - 1;
     }
-
-    return a;
+    return b;
 }
 
-// 闭线段 [a,b]，包含两个端点
-inline i128 lattice_points_on_segment(PointI a, PointI b)
-{
-    i128 dx = (i128)b.x - a.x;
-    i128 dy = (i128)b.y - a.y;
-
-    return gcd128(dx, dy) + 1;
-}
-
-inline i128 boundary_lattice_points(const vector<PointI> &p)
-{
-    i128 B = 0;
-    int n = (int)p.size();
-
-    for (int i = 0; i < n; ++i)
-    {
-        PointI a = p[i];
-        PointI b = p[(i + 1) % n];
-
-        B += gcd128((i128)b.x - a.x, (i128)b.y - a.y);
+i128 pick(const vector<PointI> &p) {
+    i128 s = area2(p), b = border(p);
+    if (!s) {
+        return 0;
     }
-
-    return B;
-}
-
-inline i128 interior_lattice_points(const vector<PointI> &p)
-{
-    i128 A2 = abs128(polygon_area2(p));
-    i128 B = boundary_lattice_points(p);
-
-    return (A2 - B + 2) / 2;
+    if (s < 0) {
+        return 1 - (s + b) / 2;
+    }
+    return 1 + (s - b) / 2;
 }

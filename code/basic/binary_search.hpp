@@ -1,24 +1,32 @@
 #pragma once
-#include <algorithm>
-#include <vector>
+#include <bits/stdc++.h>
+using namespace std;
+#ifndef ll
+using ll = long long;
+#endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-// Ascending vector; size must fit in int. n means no successor, -1 no predecessor.
-template <class T, class U>
-int lower_index(const std::vector<T>& a, const U& x) {
-    return int(std::lower_bound(a.begin(), a.end(), x) - a.begin());
+int n = 0;
+vector<ll> a(1);
+
+int ge(ll x) {
+    return lower_bound(a.begin() + 1, a.begin() + n + 1, x) - a.begin();
 }
 
-template <class T, class U>
-int upper_index(const std::vector<T>& a, const U& x) {
-    return int(std::upper_bound(a.begin(), a.end(), x) - a.begin());
+int gt(ll x) {
+    return upper_bound(a.begin() + 1, a.begin() + n + 1, x) - a.begin();
 }
 
-template <class T, class U>
-int last_less_index(const std::vector<T>& a, const U& x) {
-    return lower_index(a, x) - 1;
+int lt(ll x) {
+    return ge(x) - 1;
 }
 
-template <class T, class U>
-int last_less_equal_index(const std::vector<T>& a, const U& x) {
-    return upper_index(a, x) - 1;
+int le(ll x) {
+    return gt(x) - 1;
 }

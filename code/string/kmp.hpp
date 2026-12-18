@@ -2,60 +2,53 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-inline vector<int> prefix_function(const string &s)
-{
-    int n = (int)s.size();
-    vector<int> pi(n);
+int n;
+string p;
+vector<int> pi;
 
-    for (int i = 1; i < n; ++i)
-    {
-        int j = pi[i - 1];
-        while (j > 0 && s[i] != s[j])
-        {
-            j = pi[j - 1];
+void build(const string &s) {
+    n = s.size();
+    p = " " + s;
+    pi.assign(n + 1, 0);
+    for (int i = 2, j = 0; i <= n; i++) {
+        while (j && p[i] != p[j + 1]) {
+            j = pi[j];
         }
-        if (s[i] == s[j])
-        {
-            ++j;
+        if (p[i] == p[j + 1]) {
+            j++;
         }
         pi[i] = j;
     }
-
-    return pi;
 }
 
-inline vector<int> kmp_match(const string &text, const string &pat)
-{
-    vector<int> pos;
-    if (pat.empty())
-    {
-        return pos;
+vector<int> match(const string &s) {
+    vector<int> ans(1);
+    if (!n) {
+        return ans;
     }
-
-    vector<int> pi = prefix_function(pat);
-    int m = (int)pat.size();
-
-    for (int i = 0, j = 0; i < (int)text.size(); ++i)
-    {
-        while (j > 0 && text[i] != pat[j])
-        {
-            j = pi[j - 1];
+    int i = 0, j = 0;
+    for (char c : s) {
+        i++;
+        while (j && c != p[j + 1]) {
+            j = pi[j];
         }
-
-        if (text[i] == pat[j])
-        {
-            ++j;
+        if (c == p[j + 1]) {
+            j++;
         }
-
-        if (j == m)
-        {
-            pos.push_back(i - m + 1);
-            j = pi[j - 1];
+        if (j == n) {
+            ans.push_back(i - n + 1);
+            j = pi[j];
         }
     }
-
-    return pos;
+    return ans;
 }

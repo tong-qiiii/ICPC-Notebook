@@ -2,96 +2,95 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-namespace poly998
-{
-constexpr int MOD = 998244353, G = 3, MAX_LOG = 23;
+struct NTT {
+    static constexpr int mod = 998244353;
 
-inline int norm(long long x)
-{
-    x %= MOD;
-    return int(x < 0 ? x + MOD : x);
-}
-
-inline int qpow(long long a, long long e)
-{
-    a = norm(a);
-    long long res = 1;
-    for (; e; e >>= 1, a = a * a % MOD)
-        if (e & 1) res = res * a % MOD;
-    return int(res);
-}
-
-inline int invmod(long long x)
-{
-    assert(norm(x) != 0);
-    return qpow(x, MOD - 2);
-}
-
-inline int inv_int(int x)
-{
-    return invmod(x);
-}
-
-// 原地变换：系数须在 [0,MOD)，长度为 2 的幂且不超过 2^23。
-inline void ntt(vector<int> &a, bool invert)
-{
-    int n = (int)a.size();
-    if (n <= 1) return;
-    assert((n & (n - 1)) == 0 && n <= (1 << MAX_LOG));
-    for (int i = 1, j = 0; i < n; i++)
-    {
-        int bit = n >> 1;
-        for (; j & bit; bit >>= 1) j ^= bit;
-        j ^= bit;
-        if (i < j) swap(a[i], a[j]);
+    int norm(long long x) {
+        return (x % mod + mod) % mod;
     }
-    for (int len = 2; len <= n; len <<= 1)
-    {
-        int wn = qpow(G, (MOD - 1) / len);
-        if (invert) wn = invmod(wn);
-        for (int i = 0; i < n; i += len)
-        {
-            long long w = 1;
-            for (int j = 0; j < len / 2; j++, w = w * wn % MOD)
-            {
-                int u = a[i + j], v = int(w * a[i + j + len / 2] % MOD);
-                a[i + j] = u + v < MOD ? u + v : u + v - MOD;
-                a[i + j + len / 2] = u >= v ? u - v : u - v + MOD;
+
+    int qpow(long long a, long long b) {
+        assert(b >= 0);
+        long long x = norm(a), ans = 1;
+        for (; b; b >>= 1, x = x * x % mod) {
+            if (b & 1) {
+                ans = ans * x % mod;
             }
         }
+        return ans;
     }
-    if (invert)
-    {
-        int iv = invmod(n);
-        for (int &x : a) x = int(1LL * x * iv % MOD);
-    }
-}
 
-inline vector<int> convolution(const vector<int> &a, const vector<int> &b)
-{
-    if (a.empty() || b.empty()) return {};
-    if (1LL * a.size() * b.size() <= 4096)
-    {
-        vector<int> c(a.size() + b.size() - 1);
-        for (int i = 0; i < (int)a.size(); i++)
-            for (int j = 0; j < (int)b.size(); j++)
-                c[i + j] = int((c[i + j] + 1LL * norm(a[i]) * norm(b[j])) % MOD);
-        return c;
+    int invmod(long long a) {
+        assert(a % mod != 0);
+        return qpow(a, mod - 2);
     }
-    assert(a.size() + b.size() - 1 <= (1U << MAX_LOG));
-    int need = (int)a.size() + (int)b.size() - 1, n = 1;
-    while (n < need) n <<= 1;
-    vector<int> x(a.begin(), a.end()), y(b.begin(), b.end());
-    for (int &v : x) v = norm(v);
-    for (int &v : y) v = norm(v);
-    x.resize(n); y.resize(n);
-    ntt(x, false); ntt(y, false);
-    for (int i = 0; i < n; i++) x[i] = int(1LL * x[i] * y[i] % MOD);
-    ntt(x, true);
-    x.resize(need);
-    return x;
-}
-}
+
+    void ntt(vector<int> &a, bool inv = false) {
+        if (a.size() <= 1) {
+            return;
+        }
+        assert(a.size() - 1 <= (1 << 23));
+        int n = a.size() - 1;
+        assert((n & (n - 1)) == 0);
+
+        for (int i = 1, j = 0; i < n; i++) {
+            j ^= n - n / (2 * (i & -i));
+            if (i < j) {
+                swap(a[i + 1], a[j + 1]);
+            }
+        }
+        for (int k = 1; k < n; k *= 2) {
+            int w = qpow(3, (mod - 1) / (2 * k));
+            for (int l = 1; l <= n; l += 2 * k) {
+                long long z = 1;
+                for (int i = l; i < l + k; i++) {
+                    long long x = a[i], y = z * a[i + k];
+                    a[i] = (x + y) % mod;
+                    a[i + k] = (x - y) % mod;
+                    z = z * w % mod;
+                }
+            }
+        }
+
+        int scale = 1;
+        if (inv) {
+            reverse(a.begin() + 2, a.end());
+            scale = invmod(n);
+        }
+        for (int i = 1; i <= n; i++) {
+            a[i] = norm(1LL * a[i] * scale);
+        }
+    }
+
+    vector<int> convolution(vector<int> a, vector<int> b) {
+        if (a.size() <= 1 || b.size() <= 1) {
+            return {0};
+        }
+        assert(a.size() + b.size() - 3 <= (1 << 23));
+        int m = a.size() + b.size() - 3, n = 1;
+        while (n < m) {
+            n *= 2;
+        }
+        a.resize(n + 1);
+        b.resize(n + 1);
+        ntt(a);
+        ntt(b);
+        for (int i = 1; i <= n; i++) {
+            a[i] = 1LL * a[i] * b[i] % mod;
+        }
+        ntt(a, true);
+        a.resize(m + 1);
+        a[0] = 0;
+        return a;
+    }
+};

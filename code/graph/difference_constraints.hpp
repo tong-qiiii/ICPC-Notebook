@@ -2,73 +2,64 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct DiffCons
-{
-    struct Edge
-    {
-        int to;
-        ll w;
-    };
+struct DiffCons {
+    vector<vector<pair<int, ll>>> g;
+    vector<i128> dis;
+    vector<int> cnt, vis;
 
-    int n;
-    vector<vector<Edge>> g;
+    DiffCons(int n = 0) : g(n + 1), dis(n + 1), cnt(n + 1), vis(n + 1) {}
 
-    DiffCons(int n = 0)
-    {
-        init(n);
-    }
-
-    void init(int n_)
-    {
-        n = n_;
+    void init(int n) {
         g.assign(n + 1, {});
+        dis.assign(n + 1, 0);
+        cnt.assign(n + 1, 0);
+        vis.assign(n + 1, 0);
     }
 
-    // x_v - x_u <= w  <=>  x_v <= x_u + w
-    void leq(int u, int v, ll w)
-    {
+    void leq(int u, int v, ll w) {
         g[u].push_back({v, w});
     }
 
-    pair<bool, vector<ll>> solve() const
-
-    {
-        vector<ll> dis(n + 1, 0);
-        vector<int> cnt(n + 1, 0);
-        vector<char> in(n + 1, true);
+    bool work() {
+        int n = (int)g.size() - 1;
+        dis.assign(n + 1, 0);
+        cnt.assign(n + 1, 0);
+        vis.assign(n + 1, 0);
         queue<int> q;
+        for (int u = 1; u <= n; ++u) {
+            q.push(u);
+            vis[u] = 1;
+        }
 
-        for (int i = 1; i <= n; ++i)
-            q.push(i);
-
-        while (!q.empty())
-        {
+        while (!q.empty()) {
             int u = q.front();
             q.pop();
-            in[u] = false;
-
-            for (auto [v, w] : g[u])
-            {
-                if (dis[v] > dis[u] + w)
-                {
+            vis[u] = 0;
+            for (auto [v, w] : g[u]) {
+                if (dis[v] > dis[u] + w) {
                     dis[v] = dis[u] + w;
                     cnt[v] = cnt[u] + 1;
-
-                    if (cnt[v] >= n)
-                        return {false, {}};
-
-                    if (!in[v])
-                    {
+                    if (cnt[v] >= n) {
+                        dis.clear();
+                        return false;
+                    }
+                    if (!vis[v]) {
                         q.push(v);
-                        in[v] = true;
+                        vis[v] = 1;
                     }
                 }
             }
         }
-
-        return {true, dis};
+        return true;
     }
 };

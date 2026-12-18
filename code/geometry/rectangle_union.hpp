@@ -2,52 +2,83 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-inline __int128_t rectangle_union(vector<array<ll, 4>> a)
-{
-    vector<tuple<ll, ll, ll, int>> e;
-    vector<ll> ys;
-    for (auto [x1, y1, x2, y2] : a)
-    {
-        if (x1 > x2) swap(x1, x2);
-        if (y1 > y2) swap(y1, y2);
-        if (x1 == x2 || y1 == y2) continue;
+int n, m;
+vector<array<ll, 4>> a, e;
+vector<ll> y;
+vector<int> cnt;
+vector<i128> len;
+i128 ans;
+
+void pull(int u, int l, int r) {
+    if (cnt[u]) {
+        len[u] = (i128)y[r + 1] - y[l];
+    } else if (l == r) {
+        len[u] = 0;
+    } else {
+        len[u] = len[u * 2] + len[u * 2 + 1];
+    }
+}
+
+void add(int u, int l, int r, int L, int R, int d) {
+    if (L <= l && r <= R) {
+        cnt[u] += d;
+    } else {
+        int mid = l + (r - l) / 2;
+        if (L <= mid) {
+            add(u * 2, l, mid, L, R, d);
+        }
+        if (R > mid) {
+            add(u * 2 + 1, mid + 1, r, L, R, d);
+        }
+    }
+    pull(u, l, r);
+}
+
+i128 area() {
+    n = max(0, (int)a.size() - 1);
+    ans = 0;
+    e.resize(1);
+    y.assign(1, 0);
+    for (int i = 1; i <= n; i++) {
+        auto [x1, y1, x2, y2] = a[i];
+        if (x1 > x2) {
+            swap(x1, x2);
+        }
+        if (y1 > y2) {
+            swap(y1, y2);
+        }
+        if (x1 == x2 || y1 == y2) {
+            continue;
+        }
         e.push_back({x1, y1, y2, 1});
         e.push_back({x2, y1, y2, -1});
-        ys.push_back(y1);
-        ys.push_back(y2);
+        y.push_back(y1);
+        y.push_back(y2);
     }
-    if (e.empty()) return 0;
-    sort(e.begin(), e.end());
-    sort(ys.begin(), ys.end());
-    ys.erase(unique(ys.begin(), ys.end()), ys.end());
-    int n = (int)ys.size() - 1;
-    vector<int> cnt(4 * n + 4);
-    vector<ll> len(4 * n + 4);
-    auto add = [&](auto &&self, int p, int l, int r,
-                   int ql, int qr, int v) -> void
-    {
-        if (ql <= l && r <= qr) cnt[p] += v;
-        else
-        {
-            int mid = (l + r) / 2;
-            if (ql <= mid) self(self, p * 2, l, mid, ql, qr, v);
-            if (qr > mid) self(self, p * 2 + 1, mid + 1, r, ql, qr, v);
+    sort(y.begin() + 1, y.end());
+    y.erase(unique(y.begin() + 1, y.end()), y.end());
+    m = (int)y.size() - 1;
+    cnt.assign(4 * m + 4, 0);
+    len.assign(4 * m + 4, 0);
+    sort(e.begin() + 1, e.end());
+    for (int i = 1; i < (int)e.size(); i++) {
+        auto [x, l, r, d] = e[i];
+        if (i > 1) {
+            ans += len[1] * ((i128)x - e[i - 1][0]);
         }
-        if (cnt[p]) len[p] = ys[r + 1] - ys[l];
-        else len[p] = l == r ? 0 : len[p * 2] + len[p * 2 + 1];
-    };
-    __int128_t ans = 0;
-    ll pre = get<0>(e[0]);
-    for (auto [x, y1, y2, v] : e)
-    {
-        ans += (__int128_t)(x - pre) * len[1];
-        int l = lower_bound(ys.begin(), ys.end(), y1) - ys.begin();
-        int r = lower_bound(ys.begin(), ys.end(), y2) - ys.begin() - 1;
-        add(add, 1, 0, n - 1, l, r, v);
-        pre = x;
+        int L = lower_bound(y.begin() + 1, y.end(), l) - y.begin();
+        int R = lower_bound(y.begin() + 1, y.end(), r) - y.begin();
+        add(1, 1, m - 1, L, R - 1, d);
     }
     return ans;
 }

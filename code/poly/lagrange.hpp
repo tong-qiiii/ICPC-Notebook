@@ -2,132 +2,73 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include <bits/stdc++.h>
-using namespace std;
+struct Lagrange {
+    int n, mod;
+    vector<int> x, y, w, pre;
 
-const int MOD = 998244353;
-
-inline int modPow(int a, int e)
-{
-    ll res = 1;
-
-    while (e)
-    {
-        if (e & 1)
-        {
-            res = res * a % MOD;
+    Lagrange(vector<int> xs, vector<int> ys, int p = 998244353) : n(max(0, (int)xs.size() - 1)), mod(p), x(std::move(xs)), y(std::move(ys)), w(n + 1), pre(n + 2) {
+        assert(mod >= 2 && max(0, (int)y.size() - 1) == n);
+        x.resize(n + 1);
+        y.resize(n + 1);
+        x[0] = y[0] = 0;
+        for (int i = 1; i <= n; i++) {
+            x[i] = norm(x[i]);
+            y[i] = norm(y[i]);
         }
-        a = (ll)a * a % MOD;
-        e >>= 1;
-    }
-
-    return res;
-}
-
-struct Lagrange
-{
-    int n;
-    vector<int> x, y, w;
-
-    Lagrange(vector<int> x_, vector<int> y_)
-        : n(x_.size()), x(move(x_)), y(move(y_)), w(n, 1)
-    {
-        assert(x.size() == y.size());
-        for (int &v : x)
-        {
-            v %= MOD;
-            if (v < 0)
-            {
-                v += MOD;
-            }
-        }
-
-        for (int &v : y)
-        {
-            v %= MOD;
-            if (v < 0)
-            {
-                v += MOD;
-            }
-        }
-
-        for (int i = 0; i < n; ++i)
-        {
-            ll den = 1;
-
-            for (int j = 0; j < n; ++j)
-            {
-                if (i == j)
-                {
-                    continue;
+        for (int i = 1; i <= n; i++) {
+            ll d = 1;
+            for (int j = 1; j <= n; j++) {
+                if (i != j) {
+                    d = d * norm((ll)x[i] - x[j]) % mod;
                 }
-
-                int d = x[i] - x[j];
-                if (d < 0)
-                {
-                    d += MOD;
-                }
-
-                den = den * d % MOD;
             }
-
-            assert(den != 0);
-            w[i] = modPow(den, MOD - 2);
+            assert(d);
+            w[i] = power(d, mod - 2);
         }
     }
 
-    int query(ll X) const
-    {
-        int z = X % MOD;
-        if (z < 0)
-        {
-            z += MOD;
+    int norm(ll a) const {
+        a %= mod;
+        if (a < 0) {
+            a += mod;
         }
+        return a;
+    }
 
-        for (int i = 0; i < n; ++i)
-        {
-            if (z == x[i])
-            {
-                return y[i];
+    int power(ll a, int k) const {
+        a = norm(a);
+        ll r = 1;
+        for (; k; k >>= 1) {
+            if (k & 1) {
+                r = r * a % mod;
             }
+            a = a * a % mod;
         }
+        return r;
+    }
 
-        ll prod = 1;
-
-        for (int i = 0; i < n; ++i)
-        {
-            int d = z - x[i];
-            if (d < 0)
-            {
-                d += MOD;
-            }
-
-            prod = prod * d % MOD;
+    int query(ll z) {
+        z = norm(z);
+        pre[1] = 1;
+        for (int i = 1; i <= n; i++) {
+            pre[i + 1] = (ll)pre[i] * norm(z - x[i]) % mod;
         }
-
-        ll ans = 0;
-
-        for (int i = 0; i < n; ++i)
-        {
-            int d = z - x[i];
-            if (d < 0)
-            {
-                d += MOD;
-            }
-
-            ll cur = (ll)y[i] * w[i] % MOD;
-            cur = cur * modPow(d, MOD - 2) % MOD;
-
-            ans += cur;
-            if (ans >= MOD)
-            {
-                ans -= MOD;
-            }
+        ll ans = 0, s = 1;
+        for (int i = n; i >= 1; i--) {
+            ll v = (ll)y[i] * w[i] % mod;
+            ans = (ans + v * pre[i] % mod * s) % mod;
+            s = s * norm(z - x[i]) % mod;
         }
-
-        return prod * ans % MOD;
+        return ans;
     }
 };

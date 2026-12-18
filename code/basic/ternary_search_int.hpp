@@ -2,33 +2,44 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-// 默认求谷底；cmp(a,b) 表示 a 比 b 更优。
-// 两侧严格单调，可有最优值平台，不能直接用于任意阶梯函数。
-template<class F, class Compare = less<>>
-ll ternary_search_int(ll l, ll r, F f, Compare cmp = {})
-{
-    assert(l <= r);
-    while ((__int128)r - l > 3)
-    {
-        ll d = (ll)(((__int128)r - l) / 3);
+i128 f(ll x) {
+    return i128(x) * x;
+}
+
+bool better(i128 a, i128 b, bool mx) {
+    if (mx) {
+        return a > b;
+    }
+    return a < b;
+}
+
+ll ts(ll l, ll r, bool mx = false) {
+    while (i128(r) - l > 3) {
+        ll d = (i128(r) - l) / 3;
         ll m1 = l + d, m2 = r - d;
-        auto v1 = f(m1), v2 = f(m2);
-        if (cmp(v2, v1)) l = m1 + 1;
-        else r = m2 - 1;
+        if (better(f(m2), f(m1), mx)) {
+            l = m1 + 1;
+        } else {
+            r = m2 - 1;
+        }
     }
     ll ans = l;
-    auto best = f(l);
-    // 先判断再递增，避免 r == LLONG_MAX 时溢出。
-    for (ll i = l; i < r; )
-    {
-        auto val = f(++i);
-        if (cmp(val, best))
-        {
-            best = val;
-            ans = i;
+    for (ll x = l; ; ++x) {
+        if (better(f(x), f(ans), mx)) {
+            ans = x;
+        }
+        if (x == r) {
+            break;
         }
     }
     return ans;

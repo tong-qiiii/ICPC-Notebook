@@ -142,5 +142,29 @@
       "test/graph/matching_cover_test.cpp"
     ],
     "change": "extend"
+  },
+  {
+    "heading": "倍增优化树上路径建图：一维跳指针版",
+    "label": "algo-graph-jump-graph-linear",
+    "section": "sections/02_graph.typ",
+    "templates": [
+      "code/graph/jump_graph_linear.hpp"
+    ],
+    "tests": [
+      "test/graph/jump_graph_linear_test.cpp"
+    ],
+    "change": "new"
+  },
+  {
+    "heading": "数位 DP（字符串上界版）",
+    "label": "algo-dp-digit-dp-string",
+    "section": "sections/10_dp.typ",
+    "templates": [
+      "code/dp/digit_dp_string.hpp"
+    ],
+    "tests": [
+      "test/dp/digit_dp_string_test.cpp"
+    ],
+    "change": "new"
   }
 ]

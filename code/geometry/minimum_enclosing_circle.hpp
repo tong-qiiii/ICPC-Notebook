@@ -2,102 +2,87 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include "circle.hpp"
-inline Circle circle_from_diameter(PointD a, PointD b)
-{
-    PointD o = (a + b) / 2.0;
+int n;
+vector<PointD> p, a;
+Circle c;
+mt19937 rng(random_device{}());
 
-    return {o, dist(a, b) / 2};
+Circle disk(int i, int j) {
+    return {a[i] + (a[j] - a[i]) / 2, dist(a[i], a[j]) / 2};
 }
 
-// 三个点的真正最小覆盖圆
-inline Circle circle_from_three_mec(PointD a, PointD b, PointD c)
-{
-    array<Circle, 3> cand{circle_from_diameter(a, b),
-                          circle_from_diameter(a, c),
-                          circle_from_diameter(b, c)};
-
-    bool found = false;
-    Circle ans{};
-
-    for (const Circle &x : cand)
-    {
-        if (!in_circle(a, x) || !in_circle(b, x) || !in_circle(c, x))
-        {
-            continue;
+Circle through(int i, int j, int k) {
+    PointD u = a[j] - a[i], v = a[k] - a[i];
+    db s = max(len(u), len(v));
+    if (!s) {
+        return {a[i], 0};
+    }
+    u = u / s;
+    v = v / s;
+    db d = cross(u, v);
+    if (!d) {
+        Circle t = disk(i, j);
+        for (Circle c : {disk(i, k), disk(j, k)}) {
+            if (c.r > t.r) {
+                t = c;
+            }
         }
-
-        if (!found || x.r < ans.r)
-        {
-            ans = x;
-            found = true;
-        }
+        return t;
     }
-
-    if (found)
-    {
-        return ans;
-    }
-
-    auto cc = circumcircle(a, b, c);
-
-    if (cc)
-    {
-        return *cc;
-    }
-
-    // EPS 下近似共线时的兜底
-    return *max_element(cand.begin(), cand.end(),
-                        [](const Circle &x, const Circle &y)
-                        { return x.r < y.r; });
+    PointD w = (perp(u) * len2(v) - perp(v) * len2(u)) / (2 * d);
+    return {a[i] + w * s, len(w) * s};
 }
 
-inline Circle minimum_enclosing_circle(vector<PointD> p)
-{
-    if (p.empty())
-    {
-        return {{0, 0}, 0};
+Circle disk(int i, int j, int k) {
+    Circle best{{}, -1};
+    for (auto [u, v] : {pair{i, j}, pair{i, k}, pair{j, k}}) {
+        Circle t = disk(u, v);
+        if (rel(a[i], t) <= 0 && rel(a[j], t) <= 0 && rel(a[k], t) <= 0) {
+            if (best.r < 0 || t.r < best.r) {
+                best = t;
+            }
+        }
     }
+    if (best.r >= 0) {
+        return best;
+    }
+    return through(i, j, k);
+}
 
-    static mt19937 rng(
-        chrono::steady_clock::now().time_since_epoch().count());
-
-    shuffle(p.begin(), p.end(), rng);
-
-    Circle c{p[0], 0};
-
-    for (int i = 0; i < (int)p.size(); ++i)
-    {
-        if (in_circle(p[i], c))
-        {
+Circle mec() {
+    n = max(0, (int)p.size() - 1);
+    a = p;
+    c = {{}, 0};
+    if (!n) {
+        return c;
+    }
+    shuffle(a.begin() + 1, a.end(), rng);
+    for (int i = 1; i <= n; i++) {
+        if (rel(a[i], c) <= 0) {
             continue;
         }
-
-        c = {p[i], 0};
-
-        for (int j = 0; j < i; ++j)
-        {
-            if (in_circle(p[j], c))
-            {
+        c = {a[i], 0};
+        for (int j = 1; j < i; j++) {
+            if (rel(a[j], c) <= 0) {
                 continue;
             }
-
-            c = circle_from_diameter(p[i], p[j]);
-
-            for (int k = 0; k < j; ++k)
-            {
-                if (in_circle(p[k], c))
-                {
-                    continue;
+            c = disk(i, j);
+            for (int k = 1; k < j; k++) {
+                if (rel(a[k], c) > 0) {
+                    c = through(i, j, k);
                 }
-
-                c = circle_from_three_mec(p[i], p[j], p[k]);
             }
         }
     }
-
     return c;
 }

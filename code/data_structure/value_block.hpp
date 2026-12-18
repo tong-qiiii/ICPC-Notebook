@@ -2,195 +2,85 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct ValueBlock
-{
-    int n = 0;
-    int len = 0;
-    int num = 0;
-    int tot = 0;
+struct ValueBlock {
+    int n, len, m, tot;
+    vector<int> cnt, sum, bel, L, R;
 
-    vector<int> freq;
-    vector<int> sum;
-    vector<int> bel;
-    vector<int> L, R;
-
-    ValueBlock() = default;
-
-    ValueBlock(int n)
-    {
-        init(n);
-    }
-
-    void init(int n_)
-    {
-        n = n_;
-        len = max(1, (int)sqrt(n));
-        num = (n + len - 1) / len;
-        tot = 0;
-
-        freq.assign(n + 1, 0);
-        sum.assign(num + 1, 0);
-        bel.assign(n + 1, 0);
-        L.assign(num + 1, 0);
-        R.assign(num + 1, 0);
-
-        for (int b = 1; b <= num; ++b)
-        {
+    ValueBlock(int n = 0)
+        : n(n), len((int)sqrt(n) + 1), m((n + len - 1) / len), tot(0),
+          cnt(n + 1), sum(m + 1), bel(n + 1), L(m + 1), R(m + 1) {
+        for (int b = 1; b <= m; b++) {
             L[b] = (b - 1) * len + 1;
             R[b] = min(n, b * len);
-
-            for (int i = L[b]; i <= R[b]; ++i)
-            {
-                bel[i] = b;
+            for (int x = L[b]; x <= R[b]; x++) {
+                bel[x] = b;
             }
         }
     }
 
-    void add(int x, int v)
-    {
-        freq[x] += v;
+    void add(int x, int v) {
+        cnt[x] += v;
         sum[bel[x]] += v;
         tot += v;
     }
 
-    int count_le(int x) const
-    {
-        if (x <= 0)
-        {
+    int count_le(int x) {
+        if (x <= 0) {
             return 0;
         }
-
-        if (x >= n)
-        {
+        if (x >= n) {
             return tot;
         }
-
-        int b = bel[x];
-        int res = 0;
-
-        for (int i = 1; i < b; ++i)
-        {
-            res += sum[i];
+        int b = bel[x], ans = 0;
+        for (int i = 1; i < b; i++) {
+            ans += sum[i];
         }
-
-        for (int i = L[b]; i <= x; ++i)
-        {
-            res += freq[i];
+        for (int i = L[b]; i <= x; i++) {
+            ans += cnt[i];
         }
-
-        return res;
+        return ans;
     }
 
-    int count_lt(int x) const
-    {
-        return x <= 1 ? 0 : count_le(x - 1);
+    int count_lt(int x) {
+        return count_le(max(x, 1) - 1);
     }
 
-    int kth(int k) const
-    {
-        if (k < 1 || k > tot)
-        {
+    int kth(int k) {
+        if (k <= 0 || k > tot) {
             return -1;
         }
-
-        for (int b = 1; b <= num; ++b)
-        {
-            if (k > sum[b])
-            {
-                k -= sum[b];
-                continue;
-            }
-
-            for (int x = L[b]; x <= R[b]; ++x)
-            {
-                if (k > freq[x])
-                {
-                    k -= freq[x];
-                }
-                else
-                {
-                    return x;
-                }
-            }
+        int b = 1;
+        while (k > sum[b]) {
+            k -= sum[b];
+            b++;
         }
-
-        return -1;
+        int x = L[b];
+        while (k > cnt[x]) {
+            k -= cnt[x];
+            x++;
+        }
+        return x;
     }
 
-    int prev(int x) const
-    {
-        if (!n || x <= 1)
-        {
-            return -1;
-        }
-
-        int p = min(n, x - 1);
-        int b = bel[p];
-
-        for (int i = p; i >= L[b]; --i)
-        {
-            if (freq[i])
-            {
-                return i;
-            }
-        }
-
-        for (--b; b >= 1; --b)
-        {
-            if (!sum[b])
-            {
-                continue;
-            }
-
-            for (int i = R[b]; i >= L[b]; --i)
-            {
-                if (freq[i])
-                {
-                    return i;
-                }
-            }
-        }
-
-        return -1;
+    int prev(int x) {
+        return kth(count_lt(x));
     }
 
-    int next(int x) const
-    {
-        if (x >= n)
-        {
+    int next(int x) {
+        int k = count_le(x);
+        if (k == tot) {
             return -1;
         }
-
-        int p = max(1, x + 1);
-        int b = bel[p];
-
-        for (int i = p; i <= R[b]; ++i)
-        {
-            if (freq[i])
-            {
-                return i;
-            }
-        }
-
-        for (++b; b <= num; ++b)
-        {
-            if (!sum[b])
-            {
-                continue;
-            }
-
-            for (int i = L[b]; i <= R[b]; ++i)
-            {
-                if (freq[i])
-                {
-                    return i;
-                }
-            }
-        }
-
-        return -1;
+        return kth(k + 1);
     }
 };

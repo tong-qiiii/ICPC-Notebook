@@ -2,51 +2,54 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
-
-#ifndef pll
-#define pll pair<long long, long long>
+#ifndef ull
+using ull = unsigned long long;
 #endif
-inline pair<int, vector<int>> interval_group(const vector<pll> &segs)
-{
-    int n = segs.size() - 1;
-    vector<int> ord(n + 1);
-    iota(ord.begin() + 1, ord.end(), 1);
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-    sort(ord.begin() + 1, ord.end(),
-         [&](int a, int b)
-         {
-             if (segs[a].first != segs[b].first)
-             {
-                 return segs[a].first < segs[b].first;
-             }
-             return segs[a].second < segs[b].second;
-         });
+int cnt;
+vector<pair<ll, ll>> seg;
+vector<int> id, bel;
+priority_queue<pair<ll, int>, vector<pair<ll, int>>, greater<pair<ll, int>>> q;
 
-    priority_queue<pll, vector<pll>, greater<pll>> q;
-    vector<int> bel(n + 1);
-    int cnt = 0;
+void init() {
+    cnt = 0;
+    seg.assign(1, {0, 0});
+    id.assign(1, 0);
+    bel.assign(1, 0);
+    q = {};
+}
 
-    for (int i = 1; i <= n; i++)
-    {
-        int idx = ord[i];
-        auto [l, r] = segs[idx];
-        int id;
+bool cmp(int x, int y) {
+    return seg[x] < seg[y];
+}
 
-        if (!q.empty() && q.top().first < l)
-        {
-            id = q.top().second;
+int interval_group() {
+    int n = (int)seg.size() - 1;
+    cnt = 0;
+    id.resize(n + 1);
+    iota(id.begin(), id.end(), 0);
+    sort(id.begin() + 1, id.end(), cmp);
+    bel.assign(n + 1, 0);
+    q = {};
+
+    for (int j = 1; j <= n; j++) {
+        int i = id[j];
+        auto [l, r] = seg[i];
+        int g;
+        if (!q.empty() && q.top().first < l) {
+            g = q.top().second;
             q.pop();
+        } else {
+            g = ++cnt;
         }
-        else
-        {
-            id = ++cnt;
-        }
-
-        bel[idx] = id;
-        q.push({r, id});
+        bel[i] = g;
+        q.push({r, g});
     }
-
-    return {cnt, bel};
+    return cnt;
 }

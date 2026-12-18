@@ -2,135 +2,82 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct AC
-{
-    struct Node
-    {
-        array<int, 26> nxt{};
-        int fail = 0;
-    };
+struct AC {
+    using ll = long long;
 
-    vector<Node> tr;
-    vector<int> pos, order;
-    bool built = false;
+    vector<array<int, 27>> ch;
+    vector<int> fail, q, pos;
+    bool built;
 
-    AC()
-    {
-        init();
+    AC() : ch(2), fail(2), q{0, 1}, pos(1), built(false) {
+        ch[0].fill(1);
     }
 
-    void init()
-    {
-        tr.assign(1, Node());
-        pos.clear();
-        order.clear();
-        built = false;
-    }
-
-    int new_node()
-    {
-        tr.push_back(Node());
-        return (int)tr.size() - 1;
-    }
-
-    int insert(const string &s)
-    {
+    int insert(const string &s) {
         assert(!built && !s.empty());
-
-        int u = 0;
-        for (char ch : s)
-        {
-            int c = ch - 'a';
-
-            if (!tr[u].nxt[c])
-            {
-                tr[u].nxt[c] = new_node();
+        int u = 1;
+        for (char c : s) {
+            assert('a' <= c && c <= 'z');
+            int x = c - 'a' + 1;
+            if (!ch[u][x]) {
+                ch[u][x] = ch.size();
+                ch.push_back({});
+                fail.push_back(1);
             }
-
-            u = tr[u].nxt[c];
+            u = ch[u][x];
         }
-
         pos.push_back(u);
         return (int)pos.size() - 1;
     }
 
-    void build()
-    {
-        if (built)
-        {
+    void build() {
+        if (built) {
             return;
         }
+        for (int i = 1; i < (int)q.size(); i++) {
+            int u = q[i];
+            for (int c = 1; c <= 26; c++) {
+                int v = ch[u][c];
+                if (v) {
+                    fail[v] = ch[fail[u]][c];
+                    q.push_back(v);
+                } else {
+                    ch[u][c] = ch[fail[u]][c];
+                }
+            }
+        }
         built = true;
-
-        queue<int> q;
-        order.clear();
-
-        for (int c = 0; c < 26; ++c)
-        {
-            int v = tr[0].nxt[c];
-            if (v)
-            {
-                q.push(v);
-            }
-        }
-
-        while (!q.empty())
-        {
-            int u = q.front();
-            q.pop();
-            order.push_back(u);
-
-            for (int c = 0; c < 26; ++c)
-            {
-                int v = tr[u].nxt[c];
-
-                if (v)
-                {
-                    tr[v].fail = tr[tr[u].fail].nxt[c];
-                    q.push(v);
-                }
-                else
-                {
-                    tr[u].nxt[c] = tr[tr[u].fail].nxt[c];
-                }
-            }
-        }
     }
 
-    vector<long long> count(const string &text) const
-    {
+    vector<ll> count(const string &s) const {
         assert(built);
-
-        vector<long long> cnt(tr.size());
-        int u = 0;
-
-        for (char ch : text)
-        {
-            if (ch < 'a' || ch > 'z')
-            {
-                u = 0;
-                continue;
+        vector<ll> cnt(ch.size()), ans(pos.size());
+        int u = 1;
+        for (char c : s) {
+            if (c < 'a' || c > 'z') {
+                u = 1;
+            } else {
+                u = ch[u][c - 'a' + 1];
+                cnt[u]++;
             }
-
-            u = tr[u].nxt[ch - 'a'];
-            ++cnt[u];
         }
-
-        for (int i = (int)order.size() - 1; i >= 0; --i)
-        {
-            int v = order[i];
-            cnt[tr[v].fail] += cnt[v];
+        for (int i = (int)q.size() - 1; i > 1; i--) {
+            int v = q[i];
+            cnt[fail[v]] += cnt[v];
         }
-
-        vector<long long> ans(pos.size());
-        for (int i = 0; i < (int)pos.size(); ++i)
-        {
+        for (int i = 1; i < (int)pos.size(); i++) {
             ans[i] = cnt[pos[i]];
         }
-
         return ans;
     }
 };

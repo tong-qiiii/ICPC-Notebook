@@ -2,84 +2,53 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct CutBridge
-{
-    struct Edge
-    {
-        int to, id;
-    };
-
-    int n, edge_cnt, timer;
-    vector<vector<Edge>> g;
-    vector<int> dfn, low;
-    vector<char> is_cut;
+struct CutBridge {
+    int tot;
+    const vector<vector<pair<int, int>>> &g;
+    vector<int> dfn, is_cut;
     vector<pair<int, int>> bridges;
 
-    CutBridge(int n = 0)
-    {
-        init(n);
-    }
-
-    void init(int n_)
-    {
-        n = n_;
-        edge_cnt = timer = 0;
-        g.assign(n + 1, {});
-        dfn.assign(n + 1, 0);
-        low.assign(n + 1, 0);
-        is_cut.assign(n + 1, false);
-        bridges.clear();
-    }
-
-    void add(int u, int v)
-    {
-        g[u].push_back({v, edge_cnt});
-        g[v].push_back({u, edge_cnt});
-        ++edge_cnt;
-    }
-
-    void dfs(int u, int pe)
-    {
-        dfn[u] = low[u] = ++timer;
-        int child = 0;
-
-        for (auto [v, id] : g[u])
-        {
-            if (!dfn[v])
-            {
-                ++child;
-                dfs(v, id);
-                low[u] = min(low[u], low[v]);
-
-                if (pe != -1 && low[v] >= dfn[u])
-                    is_cut[u] = true;
-
-                if (low[v] > dfn[u])
-                    bridges.push_back({u, v});
-            }
-            else if (id != pe)
-            {
-                low[u] = min(low[u], dfn[v]);
+    CutBridge(const vector<vector<pair<int, int>>> &g)
+        : tot(0), g(g), dfn(g.size()), is_cut(g.size()) {
+        for (int u = 1; u < (int)g.size(); ++u) {
+            if (!dfn[u]) {
+                dfs(u, -1);
             }
         }
-
-        if (pe == -1 && child >= 2)
-            is_cut[u] = true;
     }
 
-    void work()
-    {
-        timer = 0;
-        fill(dfn.begin(), dfn.end(), 0);
-        fill(low.begin(), low.end(), 0);
-        fill(is_cut.begin(), is_cut.end(), false);
-        bridges.clear();
+    int dfs(int u, int pe) {
+        int low = dfn[u] = ++tot;
+        int parts = (pe != -1);
+        for (auto [v, id] : g[u]) {
+            if (id == pe) {
+                continue;
+            }
+            if (dfn[v]) {
+                low = min(low, dfn[v]);
+                continue;
+            }
 
-        for (int i = 1; i <= n; ++i)
-            if (!dfn[i])
-                dfs(i, -1);
+            int t = dfs(v, id);
+            low = min(low, t);
+            if (t >= dfn[u]) {
+                ++parts;
+            }
+            if (t > dfn[u]) {
+                bridges.push_back({u, v});
+            }
+        }
+        is_cut[u] = parts > 1;
+        return low;
     }
 };

@@ -1,145 +1,81 @@
 #pragma once
-#include <bits/stdc++.h>
+#include <utility>
+#include <vector>
 using namespace std;
-#ifndef ll
-#define ll long long
-#endif
 
-struct HLD
-{
-    int n = 0, timer = 0;
-    vector<vector<int>> g;
+struct HLD {
     vector<int> fa, dep, siz, son, top, dfn;
-    HLD(int n = 0)
-    {
-        init(n);
-    }
 
-    void init(int n_)
-    {
-        n = n_;
-        timer = 0;
-        g.assign(n + 1, {});
-        fa.assign(n + 1, 0);
-        dep.assign(n + 1, 0);
-        siz.assign(n + 1, 0);
-        son.assign(n + 1, 0);
-        top.assign(n + 1, 0);
-        dfn.assign(n + 1, 0);
-    }
-
-    void add(int u, int v)
-    {
-        g[u].push_back(v);
-        g[v].push_back(u);
-    }
-
-    void build(int root = 1)
-    {
-        timer = 0;
-        if (!n)
-        {
+    void build(const vector<vector<int>> &g, int root = 1) {
+        fa = dep = siz = son = top = dfn = vector<int>(g.size());
+        if (g.size() <= 1) {
             return;
         }
-        fill(son.begin(), son.end(), 0);
-        dfs1(root, 0);
-        dfs2(root, root);
-    }
 
-    template<class F>
-    void path(int u, int v, F &&f) const
-    {
-        while (top[u] != top[v])
-        {
-            if (dep[top[u]] < dep[top[v]])
-            {
-                swap(u, v);
+        auto dfs1 = [&](auto &&self, int u, int p) -> void {
+            fa[u] = p;
+            dep[u] = dep[p] + 1;
+            siz[u] = 1;
+            for (int v : g[u]) {
+                if (v != p) {
+                    self(self, v, u);
+                    siz[u] += siz[v];
+                    if (siz[v] > siz[son[u]]) {
+                        son[u] = v;
+                    }
+                }
             }
-            f(dfn[top[u]], dfn[u]);
-            u = fa[top[u]];
-        }
-        if (dep[u] > dep[v])
-        {
-            swap(u, v);
-        }
-        f(dfn[u], dfn[v]);
-    }
+        };
+        dfs1(dfs1, root, 0);
 
-    template<class F>
-    void path_edge(int u, int v, F &&f) const
-    {
-        while (top[u] != top[v])
-        {
-            if (dep[top[u]] < dep[top[v]])
-            {
-                swap(u, v);
+        int timer = 0;
+        auto dfs2 = [&](auto &&self, int u, int t) -> void {
+            top[u] = t;
+            dfn[u] = ++timer;
+            if (son[u]) {
+                self(self, son[u], t);
             }
-            f(dfn[top[u]], dfn[u]);
-            u = fa[top[u]];
-        }
-        if (dep[u] > dep[v])
-        {
-            swap(u, v);
-        }
-        if (dfn[u] < dfn[v])
-        {
-            f(dfn[u] + 1, dfn[v]);
-        }
+            for (int v : g[u]) {
+                if (v != fa[u] && v != son[u]) {
+                    self(self, v, v);
+                }
+            }
+        };
+        dfs2(dfs2, root, root);
     }
 
-    pair<int, int> subtree(int u) const
-    {
+    pair<int, int> subtree(int u) const {
         return {dfn[u], dfn[u] + siz[u] - 1};
     }
 
-    int lca(int u, int v) const
-    {
-        while (top[u] != top[v])
-        {
-            if (dep[top[u]] < dep[top[v]])
-            {
+    int lca(int u, int v) const {
+        while (top[u] != top[v]) {
+            if (dep[top[u]] < dep[top[v]]) {
                 swap(u, v);
             }
             u = fa[top[u]];
         }
-        return dep[u] < dep[v] ? u : v;
-    }
-private:
-    void dfs1(int u, int p)
-    {
-        fa[u] = p;
-        dep[u] = dep[p] + 1;
-        siz[u] = 1;
-        for (int v : g[u])
-        {
-            if (v == p)
-            {
-                continue;
-            }
-            dfs1(v, u);
-            siz[u] += siz[v];
-            if (siz[v] > siz[son[u]])
-            {
-                son[u] = v;
-            }
+        if (dep[u] < dep[v]) {
+            return u;
         }
+        return v;
     }
 
-    void dfs2(int u, int tp)
-    {
-        top[u] = tp;
-        dfn[u] = ++timer;
-        if (son[u])
-        {
-            dfs2(son[u], tp);
-        }
-        for (int v : g[u])
-        {
-            if (v == fa[u] || v == son[u])
-            {
-                continue;
+    vector<pair<int, int>> path(int u, int v, bool edge = false) const {
+        vector<pair<int, int>> ans;
+        while (top[u] != top[v]) {
+            if (dep[top[u]] < dep[top[v]]) {
+                swap(u, v);
             }
-            dfs2(v, v);
+            ans.emplace_back(dfn[top[u]], dfn[u]);
+            u = fa[top[u]];
         }
+        if (dep[u] > dep[v]) {
+            swap(u, v);
+        }
+        if (!edge || u != v) {
+            ans.emplace_back(dfn[u] + edge, dfn[v]);
+        }
+        return ans;
     }
 };

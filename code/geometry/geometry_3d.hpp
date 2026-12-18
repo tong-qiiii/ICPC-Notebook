@@ -2,222 +2,157 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include "geometry_base.hpp"
-struct Point3
-{
-    db x{}, y{}, z{};
+struct Point3 {
+    db x = 0, y = 0, z = 0;
 
-    Point3() = default;
-
-    Point3(db x_, db y_, db z_) : x(x_), y(y_), z(z_)
-    {
+    Point3 operator+(Point3 b) const {
+        return {x + b.x, y + b.y, z + b.z};
     }
 
-    Point3 operator+(const Point3 &p) const
-    {
-        return {x + p.x, y + p.y, z + p.z};
+    Point3 operator-(Point3 b) const {
+        return {x - b.x, y - b.y, z - b.z};
     }
 
-    Point3 operator-(const Point3 &p) const
-    {
-        return {x - p.x, y - p.y, z - p.z};
-    }
-
-    Point3 operator*(db k) const
-    {
+    Point3 operator*(db k) const {
         return {x * k, y * k, z * k};
     }
 
-    Point3 operator/(db k) const
-    {
+    Point3 operator/(db k) const {
         return {x / k, y / k, z / k};
     }
 
-    Point3 &operator+=(const Point3 &p)
-    {
-        x += p.x;
-        y += p.y;
-        z += p.z;
-        return *this;
+    bool operator<(Point3 b) const {
+        return tie(x, y, z) < tie(b.x, b.y, b.z);
     }
 
-    Point3 &operator-=(const Point3 &p)
-    {
-        x -= p.x;
-        y -= p.y;
-        z -= p.z;
-        return *this;
+    bool operator==(Point3 b) const {
+        return x == b.x && y == b.y && z == b.z;
     }
 };
 
-inline Point3 operator*(db k, Point3 p)
-{
-    return p * k;
+Point3 operator*(db k, Point3 a) {
+    return a * k;
 }
 
-inline db dot(Point3 a, Point3 b)
-{
+bool same_point(Point3 a, Point3 b) {
+    return !sgn(a.x - b.x) && !sgn(a.y - b.y) && !sgn(a.z - b.z);
+}
+
+db dot(Point3 a, Point3 b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-inline Point3 cross(Point3 a, Point3 b)
-{
-    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z,
-            a.x * b.y - a.y * b.x};
+Point3 cross(Point3 a, Point3 b) {
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
 }
 
-inline db len2(Point3 a)
-{
+db len2(Point3 a) {
     return dot(a, a);
 }
 
-inline db len(Point3 a)
-{
-    return sqrt(len2(a));
+db len(Point3 a) {
+    return hypot(a.x, a.y, a.z);
 }
 
-inline db dist(Point3 a, Point3 b)
-{
+db dist2(Point3 a, Point3 b) {
+    return len2(a - b);
+}
+
+db dist(Point3 a, Point3 b) {
     return len(a - b);
 }
 
-// pre: a 非零
-inline Point3 unit(Point3 a)
-{
+Point3 unit(Point3 a) {
     return a / len(a);
 }
 
-// [0, pi]
-// pre: a,b 非零
-inline db angle(Point3 a, Point3 b)
-{
+db angle(Point3 a, Point3 b) {
+    a = unit(a);
+    b = unit(b);
     return atan2(len(cross(a, b)), dot(a, b));
 }
 
-struct Line3
-{
-    Point3 p;
-    Point3 v; // p + t*v
+bool collinear(Point3 a, Point3 b, Point3 c) {
+    return !sgn(len(cross(b - a, c - a)));
+}
 
-    Line3() = default;
+bool coplanar(Point3 a, Point3 b, Point3 c, Point3 d) {
+    return !sgn(dot(b - a, cross(c - a, d - a)));
+}
 
-    Line3(Point3 p_, Point3 v_) : p(p_), v(v_)
-    {
-    }
+struct Line3 {
+    Point3 p, v;
 
-    static Line3 through(Point3 a, Point3 b)
-    {
+    static Line3 through(Point3 a, Point3 b) {
         return {a, b - a};
     }
 };
 
-struct Plane
-{
-    Point3 p;
-    Point3 n;
+struct Plane {
+    Point3 p, n;
 
-    Plane() = default;
-
-    Plane(Point3 p_, Point3 n_) : p(p_), n(n_)
-    {
+    static Plane through(Point3 a, Point3 b, Point3 c) {
+        return {a, cross(b - a, c - a)};
     }
 };
 
-// pre: l.v 非零
-inline Point3 projection(Point3 q, const Line3 &l)
-{
-    return l.p + l.v * (dot(q - l.p, l.v) / len2(l.v));
-}
-
-inline Point3 closest_point_on_line(Point3 q, const Line3 &l)
-{
-    return projection(q, l);
-}
-
-// pre: l.v 非零
-inline db distance_to_line(Point3 q, const Line3 &l)
-{
+db dist(Point3 q, Line3 l) {
     return len(cross(q - l.p, l.v)) / len(l.v);
 }
 
-// pre: pl.n 非零
-inline Point3 projection(Point3 q, const Plane &pl)
-{
-    return q - pl.n * (dot(q - pl.p, pl.n) / len2(pl.n));
+db dist(Point3 q, Plane p) {
+    return abs(dot(q - p.p, p.n)) / len(p.n);
 }
 
-// pre: pl.n 非零
-inline db distance_to_plane(Point3 q, const Plane &pl)
-{
-    return fabs(dot(q - pl.p, pl.n)) / len(pl.n);
+pair<Point3, db> foot(Point3 q, Line3 l) {
+    return {l.p + l.v * (dot(q - l.p, l.v) / len2(l.v)), dist(q, l)};
 }
 
-enum class LinePlaneRelation
-{
-    PARALLEL,
-    CONTAINED,
-    INTERSECT
-};
+pair<Point3, db> foot(Point3 q, Plane p) {
+    return {q - p.n * (dot(q - p.p, p.n) / len2(p.n)), dist(q, p)};
+}
 
-inline LinePlaneRelation line_plane_relation(const Line3 &l,
-                                             const Plane &pl)
-{
-    db d = dot(l.v, pl.n);
+enum class LP { PARALLEL, ON, INTERSECT };
 
-    if (sgn(d) != 0)
-    {
-        return LinePlaneRelation::INTERSECT;
+LP rel(Line3 l, Plane p) {
+    if (sgn(dot(l.v, p.n))) {
+        return LP::INTERSECT;
     }
-
-    if (sgn(dot(l.p - pl.p, pl.n)) == 0)
-    {
-        return LinePlaneRelation::CONTAINED;
+    if (!sgn(dot(l.p - p.p, p.n))) {
+        return LP::ON;
     }
-
-    return LinePlaneRelation::PARALLEL;
+    return LP::PARALLEL;
 }
 
-// 唯一交点；PARALLEL / CONTAINED -> nullopt
-inline optional<Point3> line_plane_intersection(const Line3 &l,
-                                                const Plane &pl)
-{
-    db d = dot(l.v, pl.n);
-
-    if (sgn(d) == 0)
-    {
+optional<Point3> inter(Line3 l, Plane p) {
+    if (rel(l, p) != LP::INTERSECT) {
         return nullopt;
     }
-
-    db t = dot(pl.p - l.p, pl.n) / d;
-
-    return l.p + l.v * t;
+    return l.p + l.v * (dot(p.p - l.p, p.n) / dot(l.v, p.n));
 }
 
-// [0, pi/2]
-// pre: 两方向向量非零
-inline db line_angle(const Line3 &a, const Line3 &b)
-{
-    return atan2(len(cross(a.v, b.v)), fabs(dot(a.v, b.v)));
+db angle(Line3 a, Line3 b) {
+    db t = angle(a.v, b.v);
+    return min(t, PI - t);
 }
 
-// [0, pi/2]
-// pre: 两法向量非零
-inline db plane_angle(const Plane &a, const Plane &b)
-{
-    return atan2(len(cross(a.n, b.n)), fabs(dot(a.n, b.n)));
+db angle(Plane a, Plane b) {
+    db t = angle(a.n, b.n);
+    return min(t, PI - t);
 }
 
-// 向量 v 绕过原点、方向 axis 的轴按右手定则旋转
-// pre: axis 非零
-inline Point3 rotate_around_axis(Point3 v, Point3 axis, db rad)
-{
+Point3 rotate(Point3 v, Point3 axis, db rad) {
     Point3 u = unit(axis);
-
-    db c = cos(rad);
-    db s = sin(rad);
-
+    db c = cos(rad), s = sin(rad);
     return v * c + cross(u, v) * s + u * (dot(u, v) * (1 - c));
 }

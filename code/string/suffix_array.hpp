@@ -2,92 +2,67 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include <bits/stdc++.h>
-using namespace std;
+int n, m;
+vector<int> sa, rk, tmp, id, cnt;
 
-inline vector<int> buildSA(const string &s)
-{
-    int n = s.size();
-    if (!n)
-    {
-        return {};
+void sort_sa() {
+    cnt.assign(m + 1, 0);
+    for (int i = 1; i <= n; i++) {
+        cnt[rk[i]]++;
     }
-
-    int m = 256;
-
-    vector<int> sa(n), x(n), y(n);
-    vector<int> cnt(max(n, 256) + 1);
-
-    for (int i = 0; i < n; ++i)
-    {
-        ++cnt[x[i] = (unsigned char)s[i]];
-    }
-
-    for (int i = 1; i < m; ++i)
-    {
+    for (int i = 1; i <= m; i++) {
         cnt[i] += cnt[i - 1];
     }
-    for (int i = n - 1; i >= 0; --i)
-    {
-        sa[--cnt[x[i]]] = i;
+    for (int i = n; i >= 1; i--) {
+        sa[cnt[rk[id[i]]]--] = id[i];
     }
+}
 
-    for (int k = 1; k < n; k <<= 1)
-    {
+void build_sa(string s) {
+    n = s.size();
+    m = 256;
+    s = " " + s;
+    sa.assign(n + 1, 0);
+    id.assign(n + 1, 0);
+    rk.assign(2 * n + 1, 0);
+    tmp.assign(2 * n + 1, 0);
+    for (int i = 1; i <= n; i++) {
+        rk[i] = (unsigned char)s[i] + 1;
+        id[i] = i;
+    }
+    sort_sa();
+    for (int k = 1; k <= n; k *= 2) {
         int p = 0;
-
-        for (int i = n - k; i < n; ++i)
-        {
-            y[p++] = i;
+        for (int i = n - k + 1; i <= n; i++) {
+            id[++p] = i;
         }
-        for (int i = 0; i < n; ++i)
-        {
-            if (sa[i] >= k)
-            {
-                y[p++] = sa[i] - k;
+        for (int i = 1; i <= n; i++) {
+            if (sa[i] > k) {
+                id[++p] = sa[i] - k;
             }
         }
-
-        fill(cnt.begin(), cnt.begin() + m, 0);
-
-        for (int i = 0; i < n; ++i)
-        {
-            ++cnt[x[y[i]]];
+        sort_sa();
+        swap(rk, tmp);
+        m = 0;
+        for (int i = 1; i <= n; i++) {
+            int u = sa[i], v = sa[i - 1];
+            if (tmp[u] != tmp[v] || tmp[u + k] != tmp[v + k]) {
+                m++;
+            }
+            rk[u] = m;
         }
-        for (int i = 1; i < m; ++i)
-        {
-            cnt[i] += cnt[i - 1];
-        }
-        for (int i = n - 1; i >= 0; --i)
-        {
-            sa[--cnt[x[y[i]]]] = y[i];
-        }
-
-        swap(x, y);
-
-        x[sa[0]] = 0;
-        p = 1;
-
-        for (int i = 1; i < n; ++i)
-        {
-            int a = sa[i - 1], b = sa[i];
-
-            bool same = y[a] == y[b];
-            same &=
-                (a + k < n ? y[a + k] : -1) == (b + k < n ? y[b + k] : -1);
-
-            x[b] = same ? p - 1 : p++;
-        }
-
-        if (p == n)
-        {
+        if (m == n) {
             break;
         }
-        m = p;
     }
-
-    return sa;
 }

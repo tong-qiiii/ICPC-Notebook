@@ -2,45 +2,56 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-template <class Edge>
-bool neg_cycle(const vector<vector<Edge>>& g)
-{
-    int n = (int)g.size() - 1;
-    vector<__int128> dis(n + 1, 0);
-    vector<int> cnt(n + 1, 0);
-    vector<char> in(n + 1, true);
-    queue<int> q;
+struct SPFA {
+    vector<vector<pair<int, ll>>> g;
+    vector<i128> dis;
+    vector<int> cnt, vis;
 
-    for (int i = 1; i <= n; ++i)
-        q.push(i);
+    SPFA(int n = 0) : g(n + 1), dis(n + 1), cnt(n + 1), vis(n + 1) {}
 
-    while (!q.empty())
-    {
-        int u = q.front();
-        q.pop();
-        in[u] = false;
+    void add(int u, int v, ll w) {
+        g[u].push_back({v, w});
+    }
 
-        for (auto [v, w] : g[u])
-        {
-            if (dis[v] > dis[u] + w)
-            {
-                dis[v] = dis[u] + w;
-                cnt[v] = cnt[u] + 1;
+    bool work() {
+        int n = (int)g.size() - 1;
+        dis.assign(n + 1, 0);
+        cnt.assign(n + 1, 0);
+        vis.assign(n + 1, 0);
+        queue<int> q;
+        for (int u = 1; u <= n; ++u) {
+            q.push(u);
+            vis[u] = 1;
+        }
 
-                if (cnt[v] >= n)
-                    return true;
-
-                if (!in[v])
-                {
-                    q.push(v);
-                    in[v] = true;
+        while (!q.empty()) {
+            int u = q.front();
+            q.pop();
+            vis[u] = 0;
+            for (auto [v, w] : g[u]) {
+                if (dis[v] > dis[u] + w) {
+                    dis[v] = dis[u] + w;
+                    cnt[v] = cnt[u] + 1;
+                    if (cnt[v] >= n) {
+                        return true;
+                    }
+                    if (!vis[v]) {
+                        q.push(v);
+                        vis[v] = 1;
+                    }
                 }
             }
         }
+        return false;
     }
-
-    return false;
-}
+};

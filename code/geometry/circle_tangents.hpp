@@ -2,120 +2,90 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include "circle.hpp"
-// pre: c.r > 0
-inline vector<PointD> tangent_points_from_point(PointD p, const Circle &c)
-{
+struct Tangent {
+    PointD a, b;
+    LineD l;
+    bool inner;
+};
+
+struct Tangents {
+    int cnt;
+    vector<Tangent> t;
+};
+
+Tangents tangent(PointD p, Circle c) {
+    Tangents ans{0, {{}}};
     PointD v = p - c.o;
-
-    db d2 = len2(v);
-    db r2 = c.r * c.r;
-
-    int s = sgn(d2 - r2);
-
-    if (s < 0)
-    {
-        return {};
+    db d = len(v);
+    int s = sgn(d - c.r);
+    if (!d || s < 0) {
+        return ans;
     }
-
-    if (s == 0)
-    {
-        return {p};
+    v = v / d;
+    db x = c.r / d, y = 0;
+    if (s > 0) {
+        y = sqrt(max(0.0, (1 - x) * (1 + x)));
+    } else {
+        x = 1;
     }
-
-    PointD base = c.o + v * (r2 / d2);
-
-    db h = c.r * sqrt(max<db>(0, d2 - r2)) / d2;
-
-    PointD off = perp(v) * h;
-
-    return {base + off, base - off};
-}
-
-// pre: c.r > 0
-inline vector<LineD> tangents_from_point(PointD p, const Circle &c)
-{
-    auto tp = tangent_points_from_point(p, c);
-
-    if (tp.empty())
-    {
-        return {};
-    }
-
-    if (tp.size() == 1)
-    {
-        return {LineD{p, perp(p - c.o)}};
-    }
-
-    return {LineD::through(p, tp[0]), LineD::through(p, tp[1])};
-}
-
-struct CommonTangent
-{
-    LineD line;
-    PointD a;
-    PointD b;
-};
-
-struct CommonTangentsResult
-{
-    bool infinite = false;
-    vector<CommonTangent> tangents;
-};
-
-// pre: a.r > 0 && b.r > 0
-inline CommonTangentsResult common_tangents(const Circle &a,
-                                            const Circle &b)
-{
-    CommonTangentsResult res;
-
-    PointD d = b.o - a.o;
-    db z = len2(d);
-
-    if (sgn(z) == 0)
-    {
-        if (sgn(a.r - b.r) == 0)
-        {
-            res.infinite = true;
+    for (int k : {-1, 1}) {
+        PointD n = v * x + perp(v) * (k * y);
+        PointD q = c.o + n * c.r;
+        ans.t.push_back({p, q, {q, perp(n)}, false});
+        ans.cnt++;
+        if (!s) {
+            break;
         }
-
-        return res;
     }
+    return ans;
+}
 
-    // s = +1: 外公切线
-    // s = -1: 内公切线
-    for (int s : {-1, 1})
-    {
+Tangents tangent(Circle a, Circle b) {
+    Tangents ans{0, {{}}};
+    PointD v = b.o - a.o;
+    db d = len(v);
+    if (!sgn(d)) {
+        if (!sgn(a.r - b.r)) {
+            ans.cnt = -1;
+        }
+        return ans;
+    }
+    v = v / d;
+    for (int s : {1, -1}) {
         db r = a.r - s * b.r;
-        db h2 = z - r * r;
-
-        if (sgn(h2) < 0)
-        {
+        int z = sgn(d - abs(r));
+        if (z < 0) {
             continue;
         }
-
-        db h = sqrt(max<db>(0, h2));
-
-        for (int t : {-1, 1})
-        {
-            // h = 0 时两种符号是同一条线
-            if (t == -1 && sgn(h) == 0)
-            {
-                continue;
+        db x = clamp(r / d, -1.0, 1.0);
+        db y = 0;
+        if (z > 0) {
+            y = sqrt(max(0.0, (1 - x) * (1 + x)));
+        } else {
+            x = 1;
+            if (r < 0) {
+                x = -1;
             }
-
-            PointD n = (d * r + perp(d) * (h * t)) / z;
-
-            PointD p1 = a.o + n * a.r;
-
-            PointD p2 = b.o + n * (s * b.r);
-
-            res.tangents.push_back({LineD{p1, perp(n)}, p1, p2});
+        }
+        for (int k : {-1, 1}) {
+            PointD n = v * x + perp(v) * (k * y);
+            PointD p = a.o + n * a.r, q = b.o + n * (s * b.r);
+            ans.t.push_back({p, q, {p, perp(n)}, s < 0});
+            ans.cnt++;
+            if (!z) {
+                break;
+            }
         }
     }
-
-    return res;
+    return ans;
 }

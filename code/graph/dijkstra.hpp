@@ -2,39 +2,48 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-template <class Edge>
-vector<ll> dijkstra(const vector<vector<Edge>>& g, int s)
-{
-    int n = (int)g.size() - 1;
-    assert(1 <= s && s <= n);
-    const ll INF = 1LL << 62;
+struct Dijkstra {
+    static constexpr ll INF = 1LL << 62;
+    vector<vector<pair<int, ll>>> g;
+    vector<ll> dis;
 
-    vector<ll> dis(n + 1, INF);
-    priority_queue<pair<ll, int>, vector<pair<ll, int>>, greater<pair<ll, int>>> pq;
+    Dijkstra(int n = 0) : g(n + 1), dis(n + 1, INF) {}
 
-    dis[s] = 0;
-    pq.push({0, s});
+    void add(int u, int v, ll w) {
+        g[u].push_back({v, w});
+    }
 
-    while (!pq.empty())
-    {
-        auto [d, u] = pq.top();
-        pq.pop();
+    void work(int s) {
+        dis.assign(g.size(), INF);
+        priority_queue<pair<ll, int>, vector<pair<ll, int>>, greater<pair<ll, int>>> q;
+        dis[s] = 0;
+        q.push({0, s});
 
-        if (d != dis[u])
-            continue;
-
-        for (auto [v, w] : g[u])
-        {
-            if (w < INF - d && dis[v] > d + w)
-            {
-                dis[v] = d + w;
-                pq.push({dis[v], v});
+        while (!q.empty()) {
+            auto [d, u] = q.top();
+            q.pop();
+            if (d != dis[u]) {
+                continue;
+            }
+            for (auto [v, w] : g[u]) {
+                if (w >= INF - d) {
+                    continue;
+                }
+                if (d + w < dis[v]) {
+                    dis[v] = d + w;
+                    q.push({dis[v], v});
+                }
             }
         }
     }
-
-    return dis;
-}
+};

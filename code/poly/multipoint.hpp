@@ -1,75 +1,68 @@
 #pragma once
-#include "vector_core.hpp"
+#include <bits/stdc++.h>
+using namespace std;
+#ifndef ll
+using ll = long long;
+#endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct Multipoint
-{
+struct Multipoint {
     int n;
-    vector<int> x;
-    vector<Poly> prod;
+    vector<int> x, y;
+    vector<Poly> t;
 
-    Multipoint(vector<int> x_)
-        : n(x_.size()), x(move(x_)), prod(max(1, 4 * n))
-    {
-        for (int &v : x)
-        {
-            v %= MOD;
-            if (v < 0)
-            {
-                v += MOD;
-            }
+    Multipoint(vector<int> xs) : n(max(0, (int)xs.size() - 1)), x(std::move(xs)), y(n + 1), t(4 * n + 1) {
+        x.resize(n + 1);
+        x[0] = 0;
+        for (int i = 1; i <= n; i++) {
+            x[i] = Poly::norm(x[i]);
         }
-
-        if (n)
-        {
-            build(1, 0, n);
+        if (n) {
+            build(1, 1, n);
         }
     }
 
-    void build(int p, int l, int r)
-    {
-        if (r - l == 1)
-        {
-            prod[p] = {(MOD - x[l]) % MOD, 1};
+    Poly rem(const Poly &f, const Poly &g) const {
+        assert(!g.empty());
+        int k = f.size() - g.size() + 1;
+        if (k <= 0) {
+            return f;
+        }
+        Poly q = (f.rev().cut(k) * g.rev().inv(k)).cut(k).rev(k);
+        return (f - q * g).cut(g.size() - 1);
+    }
+
+    void build(int u, int l, int r) {
+        if (l == r) {
+            t[u] = Poly(vector<int>{0, Poly::norm(-(ll)x[l]), 1});
             return;
         }
-
-        int mid = (l + r) >> 1;
-
-        build(p << 1, l, mid);
-        build(p << 1 | 1, mid, r);
-
-        prod[p] = mul(prod[p << 1], prod[p << 1 | 1]);
+        int m = (l + r) / 2;
+        build(u * 2, l, m);
+        build(u * 2 + 1, m + 1, r);
+        t[u] = t[u * 2] * t[u * 2 + 1];
     }
 
-    void dfs(int p, int l, int r, const Poly &f, vector<int> &ans)
-    {
-        if (r - l == 1)
-        {
-            ans[l] = f.empty() ? 0 : f[0];
+    void dfs(int u, int l, int r, const Poly &f) {
+        if (l == r) {
+            y[l] = f[1];
             return;
         }
-
-        int mid = (l + r) >> 1;
-
-        Poly lf = polyMod(f, prod[p << 1]);
-        Poly rf = polyMod(f, prod[p << 1 | 1]);
-
-        dfs(p << 1, l, mid, lf, ans);
-        dfs(p << 1 | 1, mid, r, rf, ans);
+        int m = (l + r) / 2;
+        dfs(u * 2, l, m, rem(f, t[u * 2]));
+        dfs(u * 2 + 1, m + 1, r, rem(f, t[u * 2 + 1]));
     }
 
-    vector<int> eval(const Poly &f)
-    {
-        if (!n)
-        {
-            return {};
+    vector<int> eval(const Poly &f) {
+        if (n) {
+            dfs(1, 1, n, rem(f, t[1]));
         }
-
-        vector<int> ans(n);
-        Poly r = polyMod(f, prod[1]);
-
-        dfs(1, 0, n, r, ans);
-
-        return ans;
+        return y;
     }
 };

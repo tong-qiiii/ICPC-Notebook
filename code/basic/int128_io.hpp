@@ -1,52 +1,48 @@
 #pragma once
-#include <algorithm>
-#include <cstddef>
-#include <istream>
-#include <ostream>
-#include <string>
+#include <bits/stdc++.h>
+using namespace std;
+#ifndef ll
+using ll = long long;
+#endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
 using i128 = __int128;
 using u128 = unsigned __int128;
 
-inline std::istream& operator>>(std::istream& in, i128& x) {
-    std::string s;
-    if (!(in >> s)) return in;
-    std::size_t p = 0;
-    bool neg = s[0] == '-';
-    if (s[0] == '-' || s[0] == '+') ++p;
-    const u128 limit = (u128{1} << 127) - (neg ? 0 : 1);
-    u128 value = 0;
-    bool valid = p < s.size();
-    for (; p < s.size(); ++p) {
-        if (s[p] < '0' || s[p] > '9') {
-            valid = false;
-            break;
-        }
-        unsigned digit = unsigned(s[p] - '0');
-        if (value > (limit - digit) / 10) {
-            valid = false;
-            break;
-        }
-        value = value * 10 + digit;
-    }
-    if (!valid) {
-        in.setstate(std::ios::failbit);
+istream &operator>>(istream &in, i128 &x) {
+    string s;
+    if (!(in >> s)) {
         return in;
     }
-    // -(i128(1) << 127) and -MIN overflow; construct negatives via value - 1.
-    x = neg && value ? -i128(value - 1) - 1 : i128(value);
+    bool neg = s[0] == '-';
+    size_t i = s.size() > 1 && (neg || s[0] == '+');
+    i128 v = 0, lim = -numeric_limits<i128>::max() - neg;
+    for (; i < s.size(); ++i) {
+        int d = s[i] - '0';
+        if (d < 0 || d > 9 || v < (lim + d) / 10) {
+            in.setstate(ios::failbit);
+            return in;
+        }
+        v = v * 10 - d;
+    }
+    if (!neg) {
+        v = -v;
+    }
+    x = v;
     return in;
 }
 
-inline std::ostream& operator<<(std::ostream& out, i128 x) {
-    if (x == 0) return out << '0';
-    u128 value = x < 0 ? -u128(x) : u128(x);
-    if (x < 0) out << '-';
-    std::string s;
-    while (value) {
-        s.push_back(char('0' + value % 10));
-        value /= 10;
+ostream &operator<<(ostream &out, i128 x) {
+    if (x / 10) {
+        out << x / 10;
+    } else if (x < 0) {
+        out.put('-');
     }
-    std::reverse(s.begin(), s.end());
-    return out << s;
+    return out.put('0' + abs(int(x % 10)));
 }

@@ -2,36 +2,48 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-inline vector<int> topo(const vector<vector<int>>& g)
-{
-    int n = (int)g.size() - 1;
-    vector<int> deg(n + 1);
-    for (int u = 1; u <= n; ++u)
-        for (int v : g[u]) ++deg[v];
-    vector<int> order;
+int n;
+vector<vector<int>> g;
+vector<int> deg, ans;
+
+bool topo() {
+    deg.assign(n + 1, 0);
+    ans.assign(1, 0);
     queue<int> q;
-
-    for (int i = 1; i <= n; ++i)
-        if (deg[i] == 0)
-            q.push(i);
-
-    while (!q.empty())
-    {
+    for (int u = 1; u <= n; ++u) {
+        for (int v : g[u]) {
+            ++deg[v];
+        }
+    }
+    for (int u = 1; u <= n; ++u) {
+        if (deg[u] == 0) {
+            q.push(u);
+        }
+    }
+    while (!q.empty()) {
         int u = q.front();
         q.pop();
-
-        order.push_back(u);
-
-        for (int v : g[u])
-            if (--deg[v] == 0)
+        ans.push_back(u);
+        for (int v : g[u]) {
+            --deg[v];
+            if (deg[v] == 0) {
                 q.push(v);
+            }
+        }
     }
-
-    if ((int)order.size() != n)
-        return {};
-
-    return order;
+    if ((int)ans.size() != n + 1) {
+        ans.resize(1);
+        return false;
+    }
+    return true;
 }

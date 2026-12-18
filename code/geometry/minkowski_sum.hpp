@@ -2,148 +2,74 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-#include "convex_hull.hpp"
-inline int polar_half(PointI v)
-{
-    return v.y < 0 || (v.y == 0 && v.x < 0);
-}
+struct Minkowski {
+    using P = pair<long long, long long>;
+    using V = pair<__int128, __int128>;
+    vector<P> h;
 
-// -1: a 极角更小
-//  0: 同方向
-// +1: b 极角更小
-inline int polar_compare(PointI a, PointI b)
-{
-    int A = polar_half(a);
-    int B = polar_half(b);
-
-    if (A != B)
-    {
-        return A < B ? -1 : 1;
-    }
-
-    i128 c = cross(a, b);
-
-    if (c > 0)
-    {
-        return -1;
-    }
-
-    if (c < 0)
-    {
-        return 1;
-    }
-
-    return 0;
-}
-
-inline void minkowski_rotate_start(vector<PointI> &p)
-{
-    if (p.empty())
-    {
-        return;
-    }
-
-    int s = 0;
-
-    for (int i = 1; i < (int)p.size(); ++i)
-    {
-        if (p[i].y < p[s].y || (p[i].y == p[s].y && p[i].x < p[s].x))
-        {
-            s = i;
+    Minkowski(vector<P> a, vector<P> b) : h(1) {
+        if (a.size() <= 1 || b.size() <= 1) {
+            return;
         }
-    }
-
-    rotate(p.begin(), p.begin() + s, p.end());
-}
-
-inline vector<PointI> minkowski_sum(vector<PointI> a, vector<PointI> b)
-{
-    if (a.empty() || b.empty())
-    {
-        return {};
-    }
-
-    if (a.size() == 1)
-    {
-        for (PointI &p : b)
-        {
-            p += a[0];
-        }
-
-        return b;
-    }
-
-    if (b.size() == 1)
-    {
-        for (PointI &p : a)
-        {
-            p += b[0];
-        }
-
-        return a;
-    }
-
-    minkowski_rotate_start(a);
-    minkowski_rotate_start(b);
-
-    int n = (int)a.size();
-    int m = (int)b.size();
-
-    vector<PointI> ea(n), eb(m);
-
-    for (int i = 0; i < n; ++i)
-    {
-        ea[i] = a[(i + 1) % n] - a[i];
-    }
-
-    for (int i = 0; i < m; ++i)
-    {
-        eb[i] = b[(i + 1) % m] - b[i];
-    }
-
-    vector<PointI> res;
-    res.push_back(a[0] + b[0]);
-
-    int i = 0, j = 0;
-
-    while (i < n || j < m)
-    {
-        PointI e;
-
-        if (i == n)
-        {
-            e = eb[j++];
-        }
-        else if (j == m)
-        {
-            e = ea[i++];
-        }
-        else
-        {
-            int cmp = polar_compare(ea[i], eb[j]);
-
-            if (cmp < 0)
-            {
-                e = ea[i++];
+        init(a);
+        init(b);
+        int n = (int)a.size() - 2, m = (int)b.size() - 2;
+        int i = 1, j = 1;
+        do {
+            h.push_back({(long long)((__int128)a[i].first + b[j].first),
+                         (long long)((__int128)a[i].second + b[j].second)});
+            int c;
+            if (i > n) {
+                c = 1;
+            } else if (j > m) {
+                c = -1;
+            } else {
+                c = cmp(sub(a[i + 1], a[i]), sub(b[j + 1], b[j]));
             }
-            else if (cmp > 0)
-            {
-                e = eb[j++];
+            if (c <= 0) {
+                i++;
             }
-            else
-            {
-                e = ea[i++] + eb[j++];
+            if (c >= 0) {
+                j++;
             }
-        }
-
-        res.push_back(res.back() + e);
+        } while (i <= n || j <= m);
     }
 
-    // 最后一条边回到起点
-    res.pop_back();
+    void init(vector<P> &a) {
+        rotate(a.begin() + 1,
+               min_element(a.begin() + 1, a.end(), [](P a, P b) {
+                   return make_pair(a.second, a.first) <
+                          make_pair(b.second, b.first);
+               }), a.end());
+        if (a.size() > 2) {
+            a.push_back(a[1]);
+        }
+    }
 
-    return res;
-}
+    V sub(P a, P b) {
+        return {(__int128)a.first - b.first,
+                (__int128)a.second - b.second};
+    }
+
+    int half(V a) {
+        return a.second < 0 || (a.second == 0 && a.first < 0);
+    }
+
+    int cmp(V a, V b) {
+        if (half(a) != half(b)) {
+            return half(a) - half(b);
+        }
+        __int128 c = a.first * b.second - a.second * b.first;
+        return (c < 0) - (c > 0);
+    }
+};

@@ -2,132 +2,68 @@
 #include <bits/stdc++.h>
 using namespace std;
 #ifndef ll
-#define ll long long
+using ll = long long;
 #endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct VBCC
-{
-    struct Edge
-    {
-        int to, id;
-    };
-
-    int n, edge_cnt, timer, cnt;
-    vector<vector<Edge>> g;
-    vector<int> dfn, low, stk;
+struct VBCC {
+    int n, tot, cnt;
+    const vector<vector<int>> &g;
+    vector<int> dfn, is_cut, stk;
     vector<vector<int>> bcc;
-    vector<char> is_cut;
 
-    VBCC(int n = 0)
-    {
-        init(n);
-    }
-
-    void init(int n_)
-    {
-        n = n_;
-        edge_cnt = timer = cnt = 0;
-        g.assign(n + 1, {});
-        dfn.assign(n + 1, 0);
-        low.assign(n + 1, 0);
-        stk.clear();
-        bcc.assign(1, {});
-        is_cut.assign(n + 1, false);
-    }
-
-    void add(int u, int v)
-    {
-        g[u].push_back({v, edge_cnt});
-        g[v].push_back({u, edge_cnt});
-        ++edge_cnt;
-    }
-
-    void dfs(int u, int pe)
-    {
-        dfn[u] = low[u] = ++timer;
-        stk.push_back(u);
-        int child = 0;
-
-        for (auto [v, id] : g[u])
-        {
-            if (!dfn[v])
-            {
-                ++child;
-                dfs(v, id);
-                low[u] = min(low[u], low[v]);
-
-                if (low[v] >= dfn[u])
-                {
-                    if (pe != -1)
-                        is_cut[u] = true;
-
-                    ++cnt;
-                    bcc.push_back({u});
-
-                    while (true)
-                    {
-                        int x = stk.back();
-                        stk.pop_back();
-                        bcc[cnt].push_back(x);
-                        if (x == v) break;
-                    }
-                }
-            }
-            else if (id != pe)
-            {
-                low[u] = min(low[u], dfn[v]);
+    VBCC(const vector<vector<int>> &g)
+        : n((int)g.size() - 1), tot(0), cnt(0), g(g),
+          dfn(g.size()), is_cut(g.size()), bcc(1) {
+        for (int u = 1; u <= n; ++u) {
+            if (!dfn[u]) {
+                dfs(u, 0);
             }
         }
-
-        if (pe == -1 && child >= 2)
-            is_cut[u] = true;
+        cnt = (int)bcc.size() - 1;
     }
 
-    void work()
-    {
-        timer = cnt = 0;
-        fill(dfn.begin(), dfn.end(), 0);
-        fill(low.begin(), low.end(), 0);
-        fill(is_cut.begin(), is_cut.end(), false);
-        stk.clear();
-        bcc.assign(1, {});
-
-        for (int i = 1; i <= n; ++i)
-        {
-            if (dfn[i]) continue;
-
-            if (g[i].empty())
-            {
-                dfn[i] = low[i] = ++timer;
-                ++cnt;
-                bcc.push_back({i});
+    int dfs(int u, int p) {
+        int low = dfn[u] = ++tot;
+        int parts = (p != 0);
+        for (int v : g[u]) {
+            if (dfn[v]) {
+                low = min(low, dfn[v]);
                 continue;
             }
 
-            dfs(i, -1);
-
-            // DFS 根不会被子块弹出
-            if (!stk.empty() && stk.back() == i)
-                stk.pop_back();
-        }
-    }
-
-    vector<vector<int>> block_tree() const
-
-    {
-        vector<vector<int>> tree(n + cnt + 1);
-
-        for (int id = 1; id <= cnt; ++id)
-        {
-            int square = n + id;
-
-            for (int u : bcc[id])
-            {
-                tree[u].push_back(square);
-                tree[square].push_back(u);
+            int l = (int)stk.size();
+            stk.push_back(v);
+            int t = dfs(v, u);
+            low = min(low, t);
+            if (t >= dfn[u]) {
+                ++parts;
+                stk.push_back(u);
+                bcc.emplace_back(stk.begin() + l, stk.end());
+                stk.resize(l);
             }
         }
+        if (!parts) {
+            bcc.push_back({u});
+        }
+        is_cut[u] = parts > 1;
+        return low;
+    }
 
-        return tree;
+    vector<vector<int>> block_tree() const {
+        vector<vector<int>> t(n + cnt + 1);
+        for (int i = 1; i <= cnt; ++i) {
+            t[n + i] = bcc[i];
+            for (int u : bcc[i]) {
+                t[u].push_back(n + i);
+            }
+        }
+        return t;
     }
 };

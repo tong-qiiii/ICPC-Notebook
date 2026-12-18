@@ -1,75 +1,91 @@
 #pragma once
-#include <cstdio>
-#include <limits>
-#include <string>
-#include <type_traits>
+#include <bits/stdc++.h>
+using namespace std;
+#ifndef ll
+using ll = long long;
+#endif
+#ifndef ull
+using ull = unsigned long long;
+#endif
+#ifndef db
+using db = double;
+#endif
+using i128 = __int128;
 
-struct FastIO {
-    static constexpr int BUFFER_SIZE = 1 << 20;
-    unsigned char buf[BUFFER_SIZE];
-    int p = 0, len = 0;
-    std::FILE* input;
+const int S = 1 << 20;
+unsigned char buf[S + 1];
+int p = 0, len = 0;
+FILE *in = stdin;
 
-    explicit FastIO(std::FILE* input = stdin) : input(input) {}
+void init(FILE *f = stdin) {
+    in = f;
+    p = len = 0;
+}
 
-    int gc() {
-        if (p == len) {
-            len = int(std::fread(buf, 1, BUFFER_SIZE, input));
-            p = 0;
-            if (!len) return EOF;
+int gc() {
+    if (p == len) {
+        len = fread(buf + 1, 1, S, in);
+        p = 0;
+        if (!len) {
+            return EOF;
         }
-        return buf[p++];
     }
+    return buf[++p];
+}
 
-    template <class T>
-    bool read(T& x) {
-        static_assert(std::is_integral_v<T> && !std::is_same_v<T, bool>
-                      && sizeof(T) <= 8);
-        using U = std::make_unsigned_t<T>;
-        int c = gc();
-        while (c != EOF && c <= ' ') c = gc();
-        if (c == EOF) return false;
-
-        bool neg = c == '-';
-        if (c == '-' || c == '+') c = gc();
-        U value = 0, limit = U(std::numeric_limits<T>::max());
-        if constexpr (std::is_signed_v<T>) {
-            if (neg) ++limit;
-        }
-        bool valid = c >= '0' && c <= '9';
-        if constexpr (std::is_unsigned_v<T>) {
-            if (neg) valid = false;
-        }
-        while (c != EOF && c > ' ') {
-            if (c < '0' || c > '9') {
-                valid = false;
-            } else if (valid) {
-                U digit = U(c - '0');
-                if (value > (limit - digit) / 10) valid = false;
-                else value = U(value * 10 + digit);
-            }
-            c = gc();
-        }
-        if (!valid) return false;
-        // Never negate the signed minimum or accumulate in a signed type.
-        if constexpr (std::is_signed_v<T>) {
-            if (neg && value) x = T(-T(value - 1) - 1);
-            else x = T(value);
-        } else {
-            x = T(value);
-        }
-        return true;
+template <class T>
+bool read(T &x) {
+    static_assert(numeric_limits<T>::is_integer && sizeof(T) <= 8);
+    int c = gc();
+    while (c != EOF && isspace(c)) {
+        c = gc();
     }
-
-    bool read(std::string& s) {
-        int c = gc();
-        while (c != EOF && c <= ' ') c = gc();
-        if (c == EOF) return false;
-        s.clear();
-        while (c != EOF && c > ' ') {
-            s += char(c);
-            c = gc();
-        }
-        return true;
+    if (c == EOF) {
+        return false;
     }
-};
+    bool neg = false;
+    if (c == '+' || c == '-') {
+        neg = c == '-';
+        c = gc();
+    }
+    bool ok = c >= '0' && c <= '9';
+    i128 v = 0, lim = numeric_limits<T>::max();
+    if (neg) {
+        lim = -i128(numeric_limits<T>::lowest());
+        if (!numeric_limits<T>::is_signed) {
+            ok = false;
+        }
+    }
+    while (c != EOF && !isspace(c)) {
+        if (c < '0' || c > '9') {
+            ok = false;
+        } else if (v <= lim) {
+            v = v * 10 + c - '0';
+        }
+        c = gc();
+    }
+    if (!ok || v > lim) {
+        return false;
+    }
+    if (neg) {
+        v = -v;
+    }
+    x = v;
+    return true;
+}
+
+bool read(string &s) {
+    int c = gc();
+    while (c != EOF && isspace(c)) {
+        c = gc();
+    }
+    if (c == EOF) {
+        return false;
+    }
+    s.clear();
+    while (c != EOF && !isspace(c)) {
+        s += char(c);
+        c = gc();
+    }
+    return true;
+}
