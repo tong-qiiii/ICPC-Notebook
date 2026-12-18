@@ -166,5 +166,17 @@
       "test/dp/digit_dp_string_test.cpp"
     ],
     "change": "new"
+  },
+  {
+    "heading": "基环树找环与定向",
+    "label": "algo-tree-unicyclic",
+    "section": "sections/03_tree.typ",
+    "templates": [
+      "code/tree/unicyclic.hpp"
+    ],
+    "tests": [
+      "test/tree/unicyclic_test.cpp"
+    ],
+    "change": "new"
   }
 ]
