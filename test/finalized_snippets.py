@@ -29,6 +29,15 @@ def verify():
         assert hashlib.sha256(path.read_bytes()).hexdigest() == entry["sha256"], name
         source = path.read_text(encoding="utf8")
         assert "#include" not in source and "#pragma once" not in source, name
+        if entry.get("interface_table"):
+            call = '#source_code(("' + name + '",))'
+            before = section[:section.index(call)]
+            block = before[before.rfind('\n== '):]
+            assert '=== #text("接口速查")' in block, name
+            assert '#figure(align(center)[#table(' in block, name
+            for interface in entry["interface_table"]:
+                cell = '#raw(' + json.dumps(interface, ensure_ascii=False) + ')'
+                assert cell in block, (name, interface)
         for test in entry["tests"]:
             assert (ROOT / "test" / test).is_file(), test
     print(f"PASS {len(SNIPPETS)} confirmed snippets: exact SHA-256 and visible common prelude", flush=True)

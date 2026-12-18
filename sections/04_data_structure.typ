@@ -178,7 +178,17 @@ assert(st.query(1, 1) == -7);
 
 *复杂度：* #text("初始化时间和空间 O(n)，add、sum、total、kth 均 O(log n)。")
 
-=== 接口与下标
+=== #text("接口速查")
+
+#figure(align(center)[#table(columns:2,inset:6pt,
+table.header([#text("接口")],[#text("含义")]),
+[#raw("BITKth(n=0)")],[#text("构造并清空值域 [1,n]，频次用 ll")],
+[#raw("init(n)")],[#text("清空并重设值域")],
+[#raw("add(x,v)")],[#text("位置 x 的频次增加 v；删除后频次须非负")],
+[#raw("sum(x)")],[#text("[1,x] 的频次和，允许 x=0")],
+[#raw("total()")],[#text("当前元素总数，返回 ll")],
+[#raw("kth(k)")],[#text("第 k 小对应的值域下标；k 用 ll，越界返回 0")],
+)])
 
 #text("1 号模板 BITKth(n=0)，init(n) 清空；add(x,v) 增加频次，sum(x) 返回前缀频次，total() 返回总数，kth(k) 返回值域下标，排名越界返回 0。")
 
@@ -774,7 +784,18 @@ assert(b.query(1, 3) == 8);
 
 *复杂度：* #text("建树时间和空间 O(n)，修改、查询 O(log n)，按单次合并和标记应用 O(1) 计。")
 
-=== 接口与下标
+=== #text("接口速查")
+
+#figure(align(center)[#table(columns:2,inset:6pt,
+table.header([#text("接口")],[#text("含义")]),
+[#raw("Seg(a) / build(a)")],[#text("从 a[1..n] 建树或清空重建")],
+[#raw("Seg::Tag(v)")],[#text("构造区间加 v 的标记；默认 Tag() 为空操作")],
+[#raw("modify(l,r,t)")],[#text("对 [l,r] 应用 Seg::Tag 标记 t")],
+[#raw("query(l,r)")],[#text("返回 Seg::Info，读取 sum 和 len")],
+[#raw("Seg::Tag::apply(t)")],[#text("先执行已有旧标记，再执行新标记 t")],
+[#raw("Seg::Info::apply(t)")],[#text("标记作用到区间信息，按 len 更新 sum")],
+[#raw("Seg::Info::operator+")],[#text("按左区间、右区间顺序合并信息")],
+)])
 
 #text("1 号模板 Seg(a)，build(a) 重建；modify(l,r,Seg::Tag(v)) 闭区间加，query(l,r) 返回 Seg::Info，读取 sum、len。Info、Tag 嵌套在 Seg 内；也可在 solve 内定义类型别名。")
 
@@ -811,7 +832,16 @@ assert(seg.query(2, 2).len == 1);
 
 *复杂度：* #text("建树时间和空间 O(n)，修改、查询 O(log n)，按合并 O(1) 计。")
 
-=== 接口与下标
+=== #text("接口速查")
+
+#figure(align(center)[#table(columns:2,inset:6pt,
+table.header([#text("接口")],[#text("含义")]),
+[#raw("Seg(a) / build(a)")],[#text("从 a[1..n] 建树或清空重建")],
+[#raw("Seg::Info(v)")],[#text("构造单点和为 v 的信息；Info() 为合并单位元")],
+[#raw("modify(x,v)")],[#text("将位置 x 的信息赋值为 Seg::Info v")],
+[#raw("query(l,r) const")],[#text("返回 [l,r] 的 Seg::Info，读取 sum；空区间为单位元")],
+[#raw("Seg::Info::operator+")],[#text("按左区间、右区间顺序合并信息")],
+)])
 
 #text("1 号模板 Seg(a)，build(a) 重建；modify(x,Seg::Info(v)) 单点赋值，query(l,r) const 返回 Seg::Info，读取 sum。")
 
@@ -1056,7 +1086,15 @@ assert(t.query(2) == 5);
 
 *复杂度：* #text("加线摊还 O(1)，query 为 O(log n)，横坐标非降的 query_mono 摊还 O(1)；空间 O(加线次数)。")
 
-=== 接口与下标
+=== #text("接口速查")
+
+#figure(align(center)[#table(columns:2,inset:6pt,
+table.header([#text("接口")],[#text("含义")]),
+[#raw("clear()")],[#text("清空凸包并重置单调指针")],
+[#raw("add_line(k,b)")],[#text("按非降斜率加入 y=kx+b，同斜率保留更大截距")],
+[#raw("query(x) const")],[#text("任意横坐标二分查询最大值，不移动单调指针")],
+[#raw("query_mono(x)")],[#text("横坐标非降时用单调指针查询最大值")],
+)])
 
 #text("1 号模板 LineHull，add_line(k,b) 加线，query(x) const 任意横坐标查询，query_mono(x) 单调指针查询，clear() 清空并重置指针。")
 

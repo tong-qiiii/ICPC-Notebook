@@ -51,6 +51,14 @@
       "tests": [
         "data_structure/fenwick_kth_test.cpp",
         "data_structure/fenwick_kth_notebook_test.cpp"
+      ],
+      "interface_table": [
+        "BITKth(n=0)",
+        "init(n)",
+        "add(x,v)",
+        "sum(x)",
+        "total()",
+        "kth(k)"
       ]
     },
     {
@@ -71,6 +79,15 @@
       "tests": [
         "data_structure/segment_tree_lazy_test.cpp",
         "data_structure/segment_tree_lazy_notebook_test.cpp"
+      ],
+      "interface_table": [
+        "Seg(a) / build(a)",
+        "Seg::Tag(v)",
+        "modify(l,r,t)",
+        "query(l,r)",
+        "Seg::Tag::apply(t)",
+        "Seg::Info::apply(t)",
+        "Seg::Info::operator+"
       ]
     },
     {
@@ -81,6 +98,13 @@
       "tests": [
         "data_structure/segment_tree_point_test.cpp",
         "data_structure/segment_tree_point_notebook_test.cpp"
+      ],
+      "interface_table": [
+        "Seg(a) / build(a)",
+        "Seg::Info(v)",
+        "modify(x,v)",
+        "query(l,r) const",
+        "Seg::Info::operator+"
       ]
     },
     {
@@ -121,6 +145,12 @@
       "tests": [
         "data_structure/line_hull_test.cpp",
         "data_structure/line_hull_notebook_test.cpp"
+      ],
+      "interface_table": [
+        "clear()",
+        "add_line(k,b)",
+        "query(x) const",
+        "query_mono(x)"
       ]
     },
     {
