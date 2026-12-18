@@ -8,6 +8,7 @@ import shutil
 import sys
 import tempfile
 from check_headers import ROOT, execute, check
+from finalized_snippets import is_standalone_test
 
 
 def run(topic):
@@ -22,11 +23,12 @@ def run(topic):
     with tempfile.TemporaryDirectory(prefix="icpc_" + topic + "_") as temporary:
         work = Path(temporary)
         personal = work / "personal.hpp"
-        personal.write_text(base, encoding="utf8")
+        personal.write_text(base + "\n#include <cassert>\n", encoding="utf8")
 
         def one(source):
             exe = work / (source.stem + ".exe")
-            execute([compiler, *flags, "-include", str(personal), str(source), "-o", str(exe)])
+            include = [] if is_standalone_test(source) else ["-include", str(personal)]
+            execute([compiler, *flags, *include, str(source), "-o", str(exe)])
             return execute([str(exe)])
 
         failures = []

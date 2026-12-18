@@ -1,27 +1,25 @@
-#pragma once
-#include <bits/stdc++.h>
-using namespace std;
-#ifndef ll
-#define ll long long
-#endif
+int n;
+vector<ll> a;
+vector<int> l, r, st;
 
-inline vector<int> nearest_smaller(const vector<int> &a)
-{
-    int n = (int)a.size() - 1;
-    vector<int> res(n + 1);
-    vector<int> stk;
-
-    for (int i = 1; i <= n; ++i)
-    {
-        // 左侧第一个严格小于 a[i] 的位置
-        while (!stk.empty() && a[stk.back()] >= a[i])
-        {
-            stk.pop_back();
+void nearest_smaller() {
+    l.assign(n + 1, 0);
+    r.assign(n + 1, 0);
+    st.assign(n + 1, 0);
+    int t = 0;
+    for (int i = 1; i <= n; i++) {
+        while (t > 0 && a[st[t]] >= a[i]) {
+            t--;
         }
-
-        res[i] = stk.empty() ? 0 : stk.back();
-        stk.push_back(i);
+        l[i] = st[t];
+        st[++t] = i;
     }
-
-    return res;
+    t = 0;
+    for (int i = n; i >= 1; i--) {
+        while (t > 0 && a[st[t]] >= a[i]) {
+            t--;
+        }
+        r[i] = st[t];
+        st[++t] = i;
+    }
 }

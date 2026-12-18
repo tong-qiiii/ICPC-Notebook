@@ -1,121 +1,68 @@
-#pragma once
-#include <bits/stdc++.h>
-using namespace std;
-#ifndef ll
-#define ll long long
-#endif
+struct LineHull {
+    struct Line {
+        ll k, b;
 
-struct LineHull
-{
+        Line(ll k = 0, ll b = 0) : k(k), b(b) {}
 
-    using i128 = __int128_t;
-
-    static constexpr ll NEG_INF = std::numeric_limits<ll>::lowest();
-
-    struct Line
-    {
-        ll k = 0;
-        ll b = 0;
-
-        i128 eval(ll x) const
-        {
+        i128 get(ll x) const {
             return (i128)k * x + b;
         }
     };
 
-    std::vector<Line> hull;
-    int ptr = 0;
+    vector<Line> h;
+    int p;
 
-    void clear()
-    {
-        hull.clear();
-        ptr = 0;
+    LineHull() : h(1), p(1) {}
+
+    void clear() {
+        h.resize(1);
+        p = 1;
     }
 
-    void add_line(ll k, ll b)
-    {
-        Line line{k, b};
+    bool bad(const Line &a, const Line &b, const Line &c) const {
+        return ((i128)a.b - b.b) * ((i128)c.k - b.k) >= ((i128)b.b - c.b) * ((i128)b.k - a.k);
+    }
 
-        if (!hull.empty() && hull.back().k == k)
-        {
-            if (hull.back().b >= b)
-            {
+    void add_line(ll k, ll b) {
+        Line c(k, b);
+        if (h.size() > 1 && h.back().k == k) {
+            if (h.back().b >= b) {
                 return;
             }
-            pop_back();
+            h.pop_back();
         }
-
-        while ((int)hull.size() >= 2 &&
-               bad(hull[(int)hull.size() - 2], hull.back(), line))
-        {
-            pop_back();
+        while (h.size() > 2 && bad(h[h.size() - 2], h.back(), c)) {
+            h.pop_back();
         }
-
-        hull.push_back(line);
+        h.push_back(c);
+        p = min(p, (int)h.size() - 1);
     }
 
-    ll query(ll x) const
-    {
-        if (hull.empty())
-        {
-            return NEG_INF;
+    ll query(ll x) const {
+        int n = (int)h.size() - 1;
+        if (n == 0) {
+            return LLONG_MIN;
         }
-
-        int l = 0, r = (int)hull.size() - 1;
-
-        while (l < r)
-        {
-            int mid = (l + r) >> 1;
-
-            if (hull[mid].eval(x) <= hull[mid + 1].eval(x))
-            {
-                l = mid + 1;
-            }
-            else
-            {
-                r = mid;
+        int l = 1, r = n;
+        while (l < r) {
+            int m = l + (r - l) / 2;
+            if (h[m].get(x) <= h[m + 1].get(x)) {
+                l = m + 1;
+            } else {
+                r = m;
             }
         }
-
-        return (ll)hull[l].eval(x);
+        return h[l].get(x);
     }
 
-    ll query_mono(ll x)
-    {
-        if (hull.empty())
-        {
-            return NEG_INF;
+    ll query_mono(ll x) {
+        int n = (int)h.size() - 1;
+        if (n == 0) {
+            return LLONG_MIN;
         }
-
-        ptr = std::min(ptr, (int)hull.size() - 1);
-
-        while (ptr + 1 < (int)hull.size() &&
-               hull[ptr + 1].eval(x) >= hull[ptr].eval(x))
-        {
-            ++ptr;
+        while (p < n && h[p].get(x) <= h[p + 1].get(x)) {
+            p++;
         }
-
-        return (ll)hull[ptr].eval(x);
-    }
-
-  private:
-    static bool bad(const Line &a, const Line &b, const Line &c)
-    {
-        return ((i128)a.b - b.b) * ((i128)c.k - b.k) >=
-               ((i128)b.b - c.b) * ((i128)b.k - a.k);
-    }
-
-    void pop_back()
-    {
-        hull.pop_back();
-
-        if (hull.empty())
-        {
-            ptr = 0;
-        }
-        else
-        {
-            ptr = std::min(ptr, (int)hull.size() - 1);
-        }
+        return h[p].get(x);
     }
 };

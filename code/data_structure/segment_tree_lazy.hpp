@@ -1,175 +1,114 @@
-#pragma once
-#include <bits/stdc++.h>
-using namespace std;
-#ifndef ll
-#define ll long long
-#endif
+struct Seg {
+    struct Tag {
+        ll add;
 
-// 默认：区间加
-struct Tag
-{
-    ll add = 0;
+        Tag(ll add = 0) : add(add) {}
 
-    Tag(ll add = 0) : add(add)
-    {
-    }
+        void apply(const Tag &t) {
+            add += t.add;
+        }
+    };
 
-    void apply(const Tag &t)
-    {
-        add += t.add;
-    }
+    struct Info {
+        ll sum;
+        int len;
 
-    bool empty() const
-    {
-        return add == 0;
-    }
-};
+        Info(ll sum = 0, int len = 0) : sum(sum), len(len) {}
 
-// 默认：区间和
-struct Info
-{
-    ll sum = 0;
-    int len = 0;
+        void apply(const Tag &t) {
+            sum += t.add * len;
+        }
 
-    Info() = default;
+        Info operator+(const Info &b) const {
+            return Info(sum + b.sum, len + b.len);
+        }
+    };
 
-    Info(ll x) : sum(x), len(1)
-    {
-    }
-
-    void apply(const Tag &t)
-    {
-        sum += 1LL * len * t.add;
-    }
-};
-
-inline Info operator+(const Info &A, const Info &B)
-{
-    Info res;
-    res.sum = A.sum + B.sum;
-    res.len = A.len + B.len;
-    return res;
-}
-
-struct Seg
-{
-    int n = 0;
+    int n;
     vector<Info> info;
     vector<Tag> tag;
 
-    Seg() = default;
-
-    Seg(const vector<ll> &a)
-    {
+    Seg(const vector<ll> &a = {}) : n(0), info(), tag() {
         build(a);
     }
 
-    void build(const vector<ll> &a)
-    {
-        n = (int)a.size() - 1;
-        info.assign(n * 4 + 5, Info());
-        tag.assign(n * 4 + 5, Tag());
-        if (n)
-        {
-            build(1, 1, n, a);
-        }
+    void pull(int p) {
+        info[p] = info[p * 2] + info[p * 2 + 1];
     }
 
-    void pushup(int p)
-    {
-        info[p] = info[p << 1] + info[p << 1 | 1];
-    }
-
-    void apply(int p, const Tag &t)
-    {
+    void apply(int p, const Tag &t) {
         info[p].apply(t);
         tag[p].apply(t);
     }
 
-    void pushdown(int p)
-    {
-        if (tag[p].empty())
-        {
-            return;
-        }
-
-        apply(p << 1, tag[p]);
-        apply(p << 1 | 1, tag[p]);
+    void push(int p) {
+        apply(p * 2, tag[p]);
+        apply(p * 2 + 1, tag[p]);
         tag[p] = Tag();
     }
 
-    void build(int p, int l, int r, const vector<ll> &a)
-    {
-        if (l == r)
-        {
-            info[p] = Info(a[l]);
+    void build(int p, int l, int r, const vector<ll> &a) {
+        if (l == r) {
+            info[p] = Info(a[l], 1);
             return;
         }
-
-        int mid = (l + r) >> 1;
-
-        build(p << 1, l, mid, a);
-        build(p << 1 | 1, mid + 1, r, a);
-
-        pushup(p);
+        int m = l + (r - l) / 2;
+        build(p * 2, l, m, a);
+        build(p * 2 + 1, m + 1, r, a);
+        pull(p);
     }
 
-    void modify(int p, int l, int r, int ql, int qr, const Tag &t)
-    {
-        if (ql <= l && r <= qr)
-        {
+    void build(const vector<ll> &a) {
+        n = max(0, (int)a.size() - 1);
+        info.assign(4 * n + 4, Info());
+        tag.assign(4 * n + 4, Tag());
+        if (n > 0) {
+            build(1, 1, n, a);
+        }
+    }
+
+    void modify(int p, int l, int r, int L, int R, const Tag &t) {
+        if (L <= l && r <= R) {
             apply(p, t);
             return;
         }
-
-        pushdown(p);
-
-        int mid = (l + r) >> 1;
-
-        if (ql <= mid)
-        {
-            modify(p << 1, l, mid, ql, qr, t);
+        push(p);
+        int m = l + (r - l) / 2;
+        if (L <= m) {
+            modify(p * 2, l, m, L, R, t);
         }
-        if (qr > mid)
-        {
-            modify(p << 1 | 1, mid + 1, r, ql, qr, t);
+        if (R > m) {
+            modify(p * 2 + 1, m + 1, r, L, R, t);
         }
-
-        pushup(p);
+        pull(p);
     }
 
-    void modify(int l, int r, const Tag &t)
-    {
-        modify(1, 1, n, l, r, t);
+    void modify(int l, int r, const Tag &t) {
+        if (n > 0 && l <= r) {
+            modify(1, 1, n, l, r, t);
+        }
     }
 
-    Info query(int p, int l, int r, int ql, int qr)
-    {
-        if (ql <= l && r <= qr)
-        {
+    Info query(int p, int l, int r, int L, int R) {
+        if (L <= l && r <= R) {
             return info[p];
         }
-
-        pushdown(p);
-
-        int mid = (l + r) >> 1;
-
-        if (qr <= mid)
-        {
-            return query(p << 1, l, mid, ql, qr);
+        push(p);
+        int m = l + (r - l) / 2;
+        Info ans;
+        if (L <= m) {
+            ans = ans + query(p * 2, l, m, L, R);
         }
-
-        if (ql > mid)
-        {
-            return query(p << 1 | 1, mid + 1, r, ql, qr);
+        if (R > m) {
+            ans = ans + query(p * 2 + 1, m + 1, r, L, R);
         }
-
-        return query(p << 1, l, mid, ql, qr) +
-               query(p << 1 | 1, mid + 1, r, ql, qr);
+        return ans;
     }
 
-    Info query(int l, int r)
-    {
+    Info query(int l, int r) {
+        if (n == 0 || l > r) {
+            return Info();
+        }
         return query(1, 1, n, l, r);
     }
 };

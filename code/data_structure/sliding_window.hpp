@@ -1,74 +1,36 @@
-#pragma once
-#include <bits/stdc++.h>
-using namespace std;
-#ifndef ll
-#define ll long long
-#endif
+int n, k;
+vector<ll> a, mn, mx;
+vector<int> q1, q2;
 
-inline vector<int> window_min(const vector<int> &a, int k)
-{
-    int n = (int)a.size() - 1;
-    if (k < 1 || k > n)
-    {
-        return {};
+void window() {
+    mn.assign(1, 0);
+    mx.assign(1, 0);
+    q1.clear();
+    q2.clear();
+    if (k <= 0 || k > n) {
+        return;
     }
-    deque<int> q;
-    vector<int> ans;
-    ans.reserve(n - k + 1);
-
-    for (int i = 1; i <= n; ++i)
-    {
-        while (!q.empty() && q.front() <= i - k)
-        {
-            q.pop_front();
+    q1.resize(n + 1);
+    q2.resize(n + 1);
+    int h1 = 1, t1 = 0, h2 = 1, t2 = 0;
+    for (int i = 1; i <= n; i++) {
+        while (h1 <= t1 && q1[h1] <= i - k) {
+            h1++;
         }
-
-        while (!q.empty() && a[q.back()] >= a[i])
-        {
-            q.pop_back();
+        while (h2 <= t2 && q2[h2] <= i - k) {
+            h2++;
         }
-
-        q.push_back(i);
-
-        if (i >= k)
-        {
-            ans.push_back(a[q.front()]);
+        while (h1 <= t1 && a[q1[t1]] >= a[i]) {
+            t1--;
+        }
+        while (h2 <= t2 && a[q2[t2]] <= a[i]) {
+            t2--;
+        }
+        q1[++t1] = i;
+        q2[++t2] = i;
+        if (i >= k) {
+            mn.push_back(a[q1[h1]]);
+            mx.push_back(a[q2[h2]]);
         }
     }
-
-    return ans;
-}
-
-inline vector<int> window_max(const vector<int> &a, int k)
-{
-    int n = (int)a.size() - 1;
-    if (k < 1 || k > n)
-    {
-        return {};
-    }
-    deque<int> q;
-    vector<int> ans;
-    ans.reserve(n - k + 1);
-
-    for (int i = 1; i <= n; ++i)
-    {
-        while (!q.empty() && q.front() <= i - k)
-        {
-            q.pop_front();
-        }
-
-        while (!q.empty() && a[q.back()] <= a[i])
-        {
-            q.pop_back();
-        }
-
-        q.push_back(i);
-
-        if (i >= k)
-        {
-            ans.push_back(a[q.front()]);
-        }
-    }
-
-    return ans;
 }

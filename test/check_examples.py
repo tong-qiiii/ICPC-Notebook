@@ -9,6 +9,7 @@ import shutil
 import tempfile
 from check_headers import ROOT, execute
 from notebook_sources import audit, examples as copied_examples
+from finalized_snippets import SNIPPETS
 
 
 def main():
@@ -37,7 +38,11 @@ def main():
 
         def one(i, name, source, example):
             path = work / (str(i) + ".cpp")
-            path.write_text(base + "\n" + source + "\nint main()\n{\n" + example + "\n}\n", encoding="utf8")
+            if name in SNIPPETS:
+                harness = "\nvoid solve() {\n" + example + "\n}\nint main() { solve(); }\n"
+            else:
+                harness = "\nint main()\n{\n" + example + "\n}\n"
+            path.write_text(base + "\n#include <cassert>\n" + source + harness, encoding="utf8")
             exe = path.with_suffix(".exe")
             execute([compiler, *flags, str(path), "-o", str(exe)])
             execute([str(exe)])

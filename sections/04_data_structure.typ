@@ -7,9 +7,15 @@
 #import "../styles/source.typ": source_code
 
 
-=== 公共代码与复制顺序
+=== 公共代码与复制顺序 <shared-data-structure-base>
 
 本章源码块仅展示算法自身实现；公共骨架只打印一次。按依赖链接复制所需的公共代码，再复制本算法与调用示例，比赛时不需要仓库头文件。已有基础算法被复用时，直接复制其原条目，不在每个代码块里重贴。
+
+已定稿竞赛片段仅展示算法本身，不附带头文件、命名空间或 main。先复制以下公共环境；各模板独立选用，不能在同一作用域粘贴多个同名 Seg 或全局 n、a。示例主体放在 solve() 内，1 号模板构造完成初始化，2 号模板先设置全局输入。
+
+#raw(read("../code/basic/contest_prelude.inc"), lang: "cpp", block: true)
+
+公共环境使用 GCC 的 bits/stdc++.h 与 i128 扩展。ll 已由个人骨架定义为宏时保留原定义；否则用类型别名。
 
 *依赖索引：* #ref(<algo-data-structure-mo-rollback-add>, supplement: none)。
 
@@ -17,32 +23,33 @@
 
 #text("原稿来源：4.1 单调队列：滑动窗口最小值 / 最大值")
 
+*用途：* #text("用单调队列同时计算每个长度为 k 的窗口最小值和最大值。")
 
-#strong[#text("用途")]#text("：")#raw("O(n)")#text(" 求每个长度为 ")#raw("k")#text(" 的滑动窗口最小值 / 最大值。")
-#strong[#text("复杂度")]#text("：时间 ")#raw("O(n)")#text("，空间 ")#raw("O(k)")
-#strong[#text("下标")]#text("：")#raw("1-indexed")
-#strong[#text("限制")]#text("：")#raw("1 <= k <= n")
+*复杂度：* #text("时间 O(n)，队列和答案总空间 O(n)。")
 
+=== 接口与下标
 
-=== #text("现场记忆")
+#text("2 号模板，全局 n、k、vector<ll> a 存输入，window() 重置并计算全局 mn、mx。mn[j]、mx[j] 对应 [j,j+k-1]，均从 1 开始，第 0 项占位。")
 
-#raw("a[1..n]，队列存下标，队首是当前窗口答案。\n\n先弹过期位置：q.front() <= i - k\n再从队尾维护单调性。\n\n最小值：值递增，>= a[i] 弹。\n最大值：值递减，<= a[i] 弹。\n\ni >= k 时产生第一个答案。",block:true)
+公共环境：#link(<shared-data-structure-base>)[章首 C++17 头文件与类型别名]。各模板独立使用，不依赖其他算法。
 
+=== 限制与边界
 
-=== 组织方式与维护约定
+#text("n 非负，a[1..n] 有效；空输入或 k<=0、k>n 时结果只有占位。支持完整 ll 值域，输入不变。q1、q2 各开 n+1 个位置，不循环复用。")
 
-#text("普通函数 / 函数模板：单次求解或回调骨架，不增加工程封装。")
+=== 现场记忆
 
-=== 接口、下标与适用边界补充
-
-#raw("window_min(a,k)")#text(" / ")#raw("window_max(a,k)")#text(" 返回按窗口右端点顺序的结果，输入 a[1..n]，输出 0-indexed。k 不在 1..n 时返回空。两函数均无外部状态。")
+#text("队列存下标，先弹出 <=i-k 的过期位置，再分别弹出 >=a[i]、<=a[i] 的队尾；同值保留较晚位置。")
 
 === 最小调用示例
 
 ```cpp
-vector<int> a{0, 3, 1, 2};
-assert((window_min(a, 2) == vector<int>{1, 1}));
-assert((window_max(a, 2) == vector<int>{3, 2}));
+n = 3;
+k = 2;
+a = {0, 3, 1, 2};
+window();
+assert((mn == vector<ll>{0, 1, 1}));
+assert((mx == vector<ll>{0, 3, 2}));
 ```
 
 === 模板引用
@@ -50,34 +57,37 @@ assert((window_max(a, 2) == vector<int>{3, 2}));
 #source_code(("data_structure/sliding_window.hpp",))
 
 
+
 == #text("单调栈：左右最近严格更小元素") <algo-data-structure-monotonic-stack>
 
 #text("原稿来源：4.2 单调栈：左右最近严格更小元素")
 
+*用途：* #text("求每个位置左右两侧最近的严格更小元素下标。")
 
-#strong[#text("用途")]#text("：")#raw("O(n)")#text(" 求每个位置左 / 右侧第一个满足大小关系的位置。")
-#strong[#text("复杂度")]#text("：时间 ")#raw("O(n)")#text("，空间 ")#raw("O(n)")
-#strong[#text("下标")]#text("：")#raw("1-indexed")
+*复杂度：* #text("时间 O(n)，空间 O(n)。")
 
+=== 接口与下标
 
-=== #text("现场记忆")
+#text("2 号模板，全局 n、vector<ll> a 存输入，nearest_smaller() 重置并计算 l、r。不存在记为 0，st 为全局 vector 模拟栈。")
 
-#raw("栈存下标。\n\n严格小于：弹 >=\n小于等于：弹 >\n严格大于：弹 <=\n大于等于：弹 <\n\n找左边：1 -> n\n找右边：n -> 1",block:true)
+公共环境：#link(<shared-data-structure-base>)[章首 C++17 头文件与类型别名]。各模板独立使用，不依赖其他算法。
 
+=== 限制与边界
 
-=== 组织方式与维护约定
+#text("a[1..n] 有效，n=0 时允许空 vector。支持完整 ll 值域，输入不变。全部数组从 1 开始，st[0]=0 仅作答案哨兵，不读取 a[0] 比较。")
 
-#text("普通函数 / 函数模板：单次求解或回调骨架，不增加工程封装。")
+=== 现场记忆
 
-=== 接口、下标与适用边界补充
-
-#raw("nearest_smaller(a)")#text(" 返回 res[1..n]，不存在为 0；比较 >= 弹栈，保证严格更小。当前源码求左侧；原稿所述右侧版本可将扫描方向反转。a[0] 为占位。")
+#text("严格更小要弹 >=；正向求 l，反向求 r，两遍共用栈并重置栈顶。")
 
 === 最小调用示例
 
 ```cpp
-assert((nearest_smaller(vector<int>{0, 2, 2, 1, 3}) ==
-        vector<int>{0, 0, 0, 0, 3}));
+n = 4;
+a = {0, 2, 2, 1, 3};
+nearest_smaller();
+assert((l == vector<int>{0, 0, 0, 0, 3}));
+assert((r == vector<int>{0, 3, 3, 0, 0}));
 ```
 
 === 模板引用
@@ -85,35 +95,35 @@ assert((nearest_smaller(vector<int>{0, 2, 2, 1, 3}) ==
 #source_code(("data_structure/monotonic_stack.hpp",))
 
 
+
 == #text("笛卡尔树 - 单调栈建树") <algo-data-structure-cartesian-tree>
 
 #text("原稿来源：笛卡尔树 - 单调栈建树")
 
+*用途：* #text("构建中序下标为 1..n、权值满足小根堆性质的笛卡尔树。")
 
-#strong[#text("用途")]#text("：给定 ")#raw("a[1..n]")#text("，构造下标满足 BST、权值满足小根堆性质的笛卡尔树。")
-#strong[#text("复杂度")]#text("：时间 ")#raw("O(n)")#text("，空间 ")#raw("O(n)")
-#strong[#text("下标")]#text("：")#raw("1-indexed")
+*复杂度：* #text("时间 O(n)，空间 O(n)。")
 
+=== 接口与下标
 
-=== #text("现场记忆")
+#text("2 号模板，全局 n、vector<ll> a 为输入，cartesian_tree() 重置并保存根 rt、左右儿子 ls、rs。0 表示不存在，st 为全局 vector 模拟栈。")
 
-#raw("维护权值单调递增栈。\n\n插入 i：\n弹出所有 > a[i] 的点\n最后弹出的点 -> ls[i]\n弹完后的栈顶 -> 它的 rs = i\n\n最后 stk[0] 是根。\n大根堆反转比较符号。",block:true)
+公共环境：#link(<shared-data-structure-base>)[章首 C++17 头文件与类型别名]。各模板独立使用，不依赖其他算法。
 
+=== 限制与边界
 
-=== 组织方式与维护约定
+#text("输入 a[1..n]，完整 ll 值域；n=0 时允许空 vector，根为 0。相等权值不弹栈，较早下标优先成为祖先；支持重复重建，输入不变。")
 
-#text("普通函数 / 函数模板：单次求解或回调骨架，不增加工程封装。")
+=== 现场记忆
 
-=== 接口、下标与适用边界补充
-
-#raw("cartesian_tree(a,ls,rs)")#text(" 返回根编号，ls / rs 为输出儿子数组。输入 a[1..n]，同值不弹栈，较早位置优先成为祖先；n=0 使用 a={0}，返回 0。每次重建清空儿子数组。")
+#text("弹出所有 >a[i] 的栈顶，最后弹出的点成为 ls[i]；剩余栈顶的 rs 改成 i，随后入栈。st[1] 是根。大根堆可将 > 改为 <。")
 
 === 最小调用示例
 
 ```cpp
-vector<int> ls, rs;
-vector<int> a{0, 3, 1, 2};
-int rt = cartesian_tree(a, ls, rs);
+n = 3;
+a = {0, 3, 1, 2};
+cartesian_tree();
 assert(rt == 2 && ls[2] == 1 && rs[2] == 3);
 ```
 
@@ -122,39 +132,36 @@ assert(rt == 2 && ls[2] == 1 && rs[2] == 3);
 #source_code(("data_structure/cartesian_tree.hpp",))
 
 
+
 == #text("ST 表：区间最大值") <algo-data-structure-sparse-table>
 
 #text("原稿来源：4.3 ST 表：区间最大值")
 
+*用途：* #text("静态数组区间最大值查询。")
 
-#strong[#text("用途")]#text("：静态数组预处理后，")#raw("O(1)")#text(" 查询区间最大值。")
-#strong[#text("复杂度")]#text("：预处理 ")#raw("O(n log n)")#text("，单次查询 ")#raw("O(1)")#text("，空间 ")#raw("O(n log n)")
-#strong[#text("下标")]#text("：")#raw("1-indexed")
-#strong[#text("限制")]#text("：数组静态不修改；")#raw("1 <= l <= r <= n")
+*复杂度：* #text("建表时间和空间 O(n log n)，查询 O(1)。")
 
+=== 接口与下标
 
+#text("1 号模板 STMax(a) 自动建表；支持默认构造、build(a) 重建、query(l,r) const 查询闭区间最大值。")
 
+公共环境：#link(<shared-data-structure-base>)[章首 C++17 头文件与类型别名]。各模板独立使用，不依赖其他算法。
 
+=== 限制与边界
 
-=== #text("现场记忆")
+#text("输入 vector<ll> a[1..n]，空表可构造和重建但不能查询；查询要求 1<=l<=r<=n。支持完整 ll 值域和全负数，输入修改后须重建。")
 
-#raw("st[k][i]")#text("：从 ")#raw("i")#text(" 开始、长度 ")#raw("2^k")#text(" 的最大值。")
+=== 现场记忆
 
-#text("查询长度 ")#raw("len")#text("，取 ")#raw("k = floor(log2(len))")#text("。")
-
-#text("两个长度 ")#raw("2^k")#text(" 的块允许重叠：")
-#raw("[l, l+2^k-1]")#text(" 和 ")#raw("[r-2^k+1, r]")#text("。")
-
-
-=== 组织方式与维护约定
-
-#text("struct：保持相关状态与多次查询接口。")
+#text("lg[i]=floor(log2(i))；st[k][i] 表示从 i 开始、长度 2^k 的最大值。元素下标从 1 开始，指数 k 从 0 开始；左右两个等长块允许重叠。")
 
 === 最小调用示例
 
 ```cpp
-STMax st(vector<int>{0, -3, -1, -2});
+STMax st(vector<ll>{0, -3, -1, -2});
 assert(st.query(1, 3) == -1);
+st.build({0, -7});
+assert(st.query(1, 1) == -7);
 ```
 
 === 模板引用
@@ -162,59 +169,48 @@ assert(st.query(1, 3) == -1);
 #source_code(("data_structure/sparse_table.hpp",))
 
 
+
 == #text("Fenwick 树：动态集合第 k 小") <algo-data-structure-fenwick-kth>
 
 #text("原稿来源：4.4 Fenwick 树：动态集合第 k 小")
 
+*用途：* #text("离散值域上维护非负频次，动态增删并查询第 k 小。")
 
-#strong[#text("用途")]#text("：离散值域上动态插入 / 删除，并查询当前集合第 ")#raw("k")#text(" 小。")
-#strong[#text("复杂度")]#text("：修改、前缀和、第 ")#raw("k")#text(" 小均为 ")#raw("O(log n)")#text("，空间 ")#raw("O(n)")
-#strong[#text("下标")]#text("：值域 ")#raw("1-indexed")
-#strong[#text("限制")]#text("：树中维护的是非负频次；调用 ")#raw("kth(k)")#text(" 时需满足 ")#raw("1 <= k <= total()")
-
-
+*复杂度：* #text("初始化时间和空间 O(n)，add、sum、total、kth 均 O(log n)。")
 
 === #text("接口速查")
 
 #figure(align(center)[#table(columns:2,inset:6pt,
 table.header([#text("接口")],[#text("含义")]),
-[#raw("init(n)")],[#text("初始化值域 ")#raw("[1,n]")],
-[#raw("add(x,v)")],[#raw("x")#text(" 的出现次数增加 ")#raw("v")],
-[#raw("sum(x)")],[#raw("[1,x]")#text(" 中元素数量")],
-[#raw("total()")],[#text("当前元素总数")],
-[#raw("kth(k)")],[#text("第 ")#raw("k")#text(" 小对应的值域位置")],
+[#raw("BITKth(n=0)")],[#text("构造并清空值域 [1,n]，频次用 ll")],
+[#raw("init(n)")],[#text("清空并重设值域")],
+[#raw("add(x,v)")],[#text("位置 x 的频次增加 v；删除后频次须非负")],
+[#raw("sum(x)")],[#text("[1,x] 的频次和，允许 x=0")],
+[#raw("total()")],[#text("当前元素总数，返回 ll")],
+[#raw("kth(k)")],[#text("第 k 小对应的值域下标；k 用 ll，越界返回 0")],
 )])
 
+#text("1 号模板 BITKth(n=0)，init(n) 清空；add(x,v) 增加频次，sum(x) 返回前缀频次，total() 返回总数，kth(k) 返回值域下标，排名越界返回 0。")
 
+公共环境：#link(<shared-data-structure-base>)[章首 C++17 头文件与类型别名]。各模板独立使用，不依赖其他算法。
 
-=== #text("现场记忆")
+=== 限制与边界
 
-#raw("kth")#text(" 找最小的 ")#raw("pos")#text("，使前缀和 ")#raw("sum(pos) >= k")#text("。")
+#text("值域 1..n，修改要求 1<=x<=n，不能传 x=0；sum 允许 0<=x<=n。删除后每点频次非负，总频次和中间累计在 ll 内；排名用 ll。空结构可 sum(0)、total() 和查询非法排名。")
 
-#text("二进制下降维护：")
-#raw("cur = sum(pos)")#text("。")
+=== 现场记忆
 
-#text("若 ")#raw("cur + tree[nxt] < k")#text("，说明答案还在右边，跳到 ")#raw("nxt")#text("。")
-
-#text("删除后必须保证每个位置频次非负，否则前缀和不再单调，")#raw("kth")#text(" 失效。")
-
-
-
-=== 组织方式与维护约定
-
-#text("struct：保持相关状态与多次查询接口。")
-
-=== 接口、下标与适用边界补充
-
-#raw("add(x,delta)")#text(" 仅允许 1<=x<=n；x=0 会使 lowbit 循环不前进。第 k 小要求 1<=k<=total 且频次非负；频次总和须在 int 范围内。多测 init(n) 清空。")
+#text("倍增寻找前缀和小于 k 的最大下标。若块频次小于剩余排名，跳过该块并减去其频次；最后返回下标+1。原值由调用方离散化映射恢复。")
 
 === 最小调用示例
 
 ```cpp
-BITKth fw(5);
-fw.add(2, 2);
-fw.add(5, 1);
-assert(fw.kth(2) == 2 && fw.kth(3) == 5);
+BITKth b(5);
+b.add(2, 2);
+b.add(5, 1);
+assert(b.kth(2) == 2 && b.kth(3) == 5);
+b.add(2, -1);
+assert(b.total() == 2 && b.kth(3) == 0);
 ```
 
 === 模板引用
@@ -222,17 +218,28 @@ assert(fw.kth(2) == 2 && fw.kth(3) == 5);
 #source_code(("data_structure/fenwick_kth.hpp",))
 
 
+
 == 树状数组：区间加与区间和 <algo-data-structure-fenwick-range>
 
-*用途：* 两棵 Fenwick 维护差分，支持区间加、单点查询和区间和；只需要区间加单点查时可以只保留差分树 t。
+*用途：* #text("两棵树状数组维护区间加、前缀和与区间和。")
 
-*复杂度：* 初始化 `O(n)`，修改和查询 `O(log n)`，空间 `O(n)`。
+*复杂度：* #text("初始化时间和空间 O(n)，修改、查询 O(log n)。")
 
-*下标与接口：* `1..n`，`BITRange b(n)` 初始全 0；`add(l,r,v)` 为闭区间加，`sum(p)` 返回前 p 项和，允许 p=0；`query(l,r)` 返回区间和，单点用 `query(p,p)`。`init(n)` 清空两棵树。
+=== 接口与下标
 
-*注意事项：* 不支持区间赋值；输入非零数组可逐点 add，构建耗时 `O(n log n)`。差分取负、树内累计、`v*(p-1)`、前缀和乘法以及相减的中间值都必须在 ll 内；不能传 0 作为修改左端点。
+#text("1 号模板 BITRange(n=0) 初始全 0；init(n) 清空，add(l,r,v) 闭区间加，sum(x) 求前缀和，query(l,r) 求闭区间和；单点用 query(p,p)。")
 
-*现场记忆：* 差分 d 的前缀为 a；前缀和是 `p*Σd[i] - Σ(i-1)*d[i]`。在 l 加 v、r+1 减 v；r=n 时末端自然不入树。
+公共环境：#link(<shared-data-structure-base>)[章首 C++17 头文件与类型别名]。各模板独立使用，不依赖其他算法。
+
+=== 限制与边界
+
+#text("区间 1<=l<=r<=n，sum 允许 0<=x<=n。非零初值可逐点 add，耗时 O(n log n)。差分取负、乘积、树内累计和查询各步中间值须在 ll 内；空结构仅允许 sum(0)。")
+
+=== 现场记忆
+
+#text("维护差分 d[i] 和 (i-1)*d[i]；前缀和如下。在 l 加 v，r<n 时在 r+1 加 -v；r=n 跳过末端。")
+
+$ S(x) = x dot sum_(i=1)^x d_i - sum_(i=1)^x (i-1) d_i $
 
 === 最小调用示例
 
@@ -249,6 +256,8 @@ assert(b.sum(2) == 0);
 === 模板引用
 
 #source_code(("data_structure/fenwick_range.hpp",))
+
+
 
 == #text("线性基") <algo-data-structure-linear-basis>
 
@@ -771,62 +780,42 @@ assert(b.query(1, 3) == 8);
 
 #text("原稿来源：4.14 InfoTag 线段树")
 
+*用途：* #text("InfoTag 懒标记框架，默认区间加、区间和。")
 
-#strong[#text("用途")]#text("：通用懒标记线段树框架；默认实现区间加、区间和，换题时主要修改 ")#raw("Tag / Info / operator+")#text("。")
-#strong[#text("复杂度")]#text("：建树 ")#raw("O(n)")#text("；区间修改 / 查询 ")#raw("O(log n)")#text("；空间 ")#raw("O(n)")
-#strong[#text("下标")]#text("：数组、区间均 ")#raw("1-indexed")
-#strong[#text("注意")]#text("：")#raw("Tag::apply(t)")#text(" 表示在已有旧标记之后，再执行新标记 ")#raw("t")#text("；非交换操作时合并顺序不能写反。")
-
-
+*复杂度：* #text("建树时间和空间 O(n)，修改、查询 O(log n)，按单次合并和标记应用 O(1) 计。")
 
 === #text("接口速查")
 
 #figure(align(center)[#table(columns:2,inset:6pt,
 table.header([#text("接口")],[#text("含义")]),
-[#raw("build(a)")],[#text("按 ")#raw("a[1..n]")#text(" 重新建树")],
-[#raw("modify(l,r,t)")],[#text("对 ")#raw("[l,r]")#text(" 应用标记 ")#raw("t")],
-[#raw("query(l,r)")],[#text("返回 ")#raw("[l,r]")#text(" 的 ")#raw("Info")],
-[#raw("Tag::apply(t)")],[#text("合并懒标记")],
-[#raw("Info::apply(t)")],[#text("标记作用到区间信息")],
-[#raw("operator+")],[#text("合并左右儿子信息")],
+[#raw("Seg(a) / build(a)")],[#text("从 a[1..n] 建树或清空重建")],
+[#raw("Seg::Tag(v)")],[#text("构造区间加 v 的标记；默认 Tag() 为空操作")],
+[#raw("modify(l,r,t)")],[#text("对 [l,r] 应用 Seg::Tag 标记 t")],
+[#raw("query(l,r)")],[#text("返回 Seg::Info，读取 sum 和 len")],
+[#raw("Seg::Tag::apply(t)")],[#text("先执行已有旧标记，再执行新标记 t")],
+[#raw("Seg::Info::apply(t)")],[#text("标记作用到区间信息，按 len 更新 sum")],
+[#raw("Seg::Info::operator+")],[#text("按左区间、右区间顺序合并信息")],
 )])
 
+#text("1 号模板 Seg(a)，build(a) 重建；modify(l,r,Seg::Tag(v)) 闭区间加，query(l,r) 返回 Seg::Info，读取 sum、len。Info、Tag 嵌套在 Seg 内；也可在 solve 内定义类型别名。")
 
+公共环境：#link(<shared-data-structure-base>)[章首 C++17 头文件与类型别名]。各模板独立使用，不依赖其他算法。
 
-=== #text("现场记忆")
+=== 限制与边界
 
-#raw("Info")#text(" 保存当前区间的真实信息，")#raw("Tag")#text(" 保存尚未下传给儿子的操作。")
+#text("输入 vector<ll> a[1..n]，非空区间须合法；空树可建，空区间修改无效、查询为单位元。查询会下传，不是 const。所有和、标记、长度乘积与中间值须在 ll 内，4*n+4 及节点编号在 int 内。")
 
-#text("整段修改一定同时做：")
+=== 现场记忆
 
-#raw("info[p].apply(t)")
-#raw("tag[p].apply(t)")
-
-#text("即答案先更新，标记只负责以后下传。")
-
-#raw("Tag::apply(t)")#text(" 的语义：")
-#strong[#text("旧操作之后执行新操作 `t`")]#text("。")
-#text("若把标记看成函数，应合成为 ")#raw("t ∘ old")#text("。")
-
-#text("下探儿子前必须 ")#raw("pushdown()")#text("，修改儿子后必须 ")#raw("pushup()")#text("。")
-
-#text("换题通常只改三处：")
-
-#raw("Tag")#text("：标记内容 + 标记合并")
-#raw("Info")#text("：区间信息 + 标记作用")
-#raw("operator+")#text("：左右区间合并")
-
-
-
-=== 组织方式与维护约定
-
-#text("struct：保持相关状态与多次查询接口。")
+#text("Info 保存真实信息，Tag 保存未下传操作。apply 同时更新两者；下探前 push，修改后 pull。Tag::apply(t) 表示先旧后新，Info() 是合并单位元，Tag() 是空操作；换题修改 Info、Tag 与合并及叶子构造。")
 
 === 最小调用示例
 
 ```cpp
 Seg seg(vector<ll>{0, 1, 2, 3});
-assert(seg.query(1, 3).sum == 6);
+seg.modify(1, 2, Seg::Tag(4));
+assert(seg.query(1, 3).sum == 14);
+assert(seg.query(2, 2).len == 1);
 ```
 
 === 模板引用
@@ -834,53 +823,45 @@ assert(seg.query(1, 3).sum == 6);
 #source_code(("data_structure/segment_tree_lazy.hpp",))
 
 
+
 == #text("Info 线段树：单点修改") <algo-data-structure-segment-tree-point>
 
 #text("原稿来源：4.15 Info 线段树：单点修改")
 
+*用途：* #text("Info 框架，默认单点赋值、区间和。")
 
-#strong[#text("用途")]#text("：通用单点修改线段树框架；默认实现单点赋值、区间和，换题时主要修改 ")#raw("Info / operator+")#text("。")
-#strong[#text("复杂度")]#text("：建树 ")#raw("O(n)")#text("；单点修改 / 区间查询 ")#raw("O(log n)")#text("；空间 ")#raw("O(n)")
-#strong[#text("下标")]#text("：数组、区间均 ")#raw("1-indexed")
-
-
+*复杂度：* #text("建树时间和空间 O(n)，修改、查询 O(log n)，按合并 O(1) 计。")
 
 === #text("接口速查")
 
 #figure(align(center)[#table(columns:2,inset:6pt,
 table.header([#text("接口")],[#text("含义")]),
-[#raw("build(a)")],[#text("按 ")#raw("a[1..n]")#text(" 重新建树")],
-[#raw("modify(x,v)")],[#text("将位置 ")#raw("x")#text(" 的信息改为 ")#raw("v")],
-[#raw("query(l,r)")],[#text("返回 ")#raw("[l,r]")#text(" 的 ")#raw("Info")],
-[#raw("operator+")],[#text("合并左右区间信息")],
+[#raw("Seg(a) / build(a)")],[#text("从 a[1..n] 建树或清空重建")],
+[#raw("Seg::Info(v)")],[#text("构造单点和为 v 的信息；Info() 为合并单位元")],
+[#raw("modify(x,v)")],[#text("将位置 x 的信息赋值为 Seg::Info v")],
+[#raw("query(l,r) const")],[#text("返回 [l,r] 的 Seg::Info，读取 sum；空区间为单位元")],
+[#raw("Seg::Info::operator+")],[#text("按左区间、右区间顺序合并信息")],
 )])
 
+#text("1 号模板 Seg(a)，build(a) 重建；modify(x,Seg::Info(v)) 单点赋值，query(l,r) const 返回 Seg::Info，读取 sum。")
 
+公共环境：#link(<shared-data-structure-base>)[章首 C++17 头文件与类型别名]。各模板独立使用，不依赖其他算法。
 
-=== #text("现场记忆")
+=== 限制与边界
 
-#text("单点修改一路递归到叶子，直接 ")#raw("info[p] = v")#text("。")
+#text("输入 vector<ll> a[1..n]，修改位置和非空区间须合法；空树不能修改，空查询返回 Info()。所有合并中间值须在 ll 内，4*n+4 及节点编号在 int 内；查询不修改状态。")
 
-#text("回溯时不断 ")#raw("pushup()")#text(" 重算祖先。")
+=== 现场记忆
 
-#text("无懒标记，因此没有 ")#raw("Tag / apply / pushdown")#text("。")
-
-#text("换题通常只改两处：")
-
-#raw("Info")#text("：节点维护的信息")
-#raw("operator+")#text("：左右区间如何合并")
-
-
-
-=== 组织方式与维护约定
-
-#text("struct：保持相关状态与多次查询接口。")
+#text("叶子直接替换 Info，回溯 pull。Info() 必须是双侧单位元，合并满足结合律，始终按左区间再右区间合并；换题修改 Info、operator+ 及叶子构造。")
 
 === 最小调用示例
 
 ```cpp
 Seg seg(vector<ll>{0, 1, 2, 3});
-assert(seg.query(1, 3).sum == 6);
+seg.modify(2, Seg::Info(7));
+assert(seg.query(1, 3).sum == 11);
+assert(seg.query(3, 2).sum == 0);
 ```
 
 === 模板引用
@@ -888,30 +869,26 @@ assert(seg.query(1, 3).sum == 6);
 #source_code(("data_structure/segment_tree_point.hpp",))
 
 
+
 == Segment Tree Beats：区间最值与加法 <algo-data-structure-segment-tree-beats>
 
-*用途：* 区间 `chmin`、`chmax`、加法，查询区间和、最小值和最大值。用 `Info` 保存信息、`Seg` 管树与下传；变量采用 `mn / mx / mn2 / mx2 / nmn / nmx`。
+*用途：* #text("区间加、取小、取大，查询和、最小值、最大值；保留完整极值信息。")
 
-=== 接口、复杂度与下标
+*复杂度：* #text("建树时间和空间 O(n)，查询 O(log n)；混合修改总均摊 O((n+q) log²n)，单次修改最坏 O(n)。")
 
-- `Seg seg(a)` 或 `build(a)`：从 1-index 的 `vector<ll>` 建树，多测会清空全部状态；空数组可建，只允许空区间操作。
-- `add(l,r,v)`：加 `v`；`chmin(l,r,v)`：逐个取 `min(a[i],v)`；`chmax(l,r,v)`：逐个取 `max(a[i],v)`。
-- `query(l,r)`：返回 `Info`，取 `.sum / .mn / .mx`；区间均为闭区间。`l>r` 时更新无效，查询返回单位元，`len=0`，不要把空区间极值当作有效答案。
-- 建树 `O(n)`，空间 `O(n)`，递归深度 `O(log n)`，查询 `O(log n)`；本组最值与加法操作使用总计 `O((n+q) log^2 n)` 的均摊界，单次修改最坏可达 `O(n)`。
+=== 接口与下标
 
-=== 分类与赛场修改位置
+#text("1 号模板 Seg(a)，build(a) 重建；add/chmin/chmax(l,r,v) 修改闭区间，query(l,r) 返回 Seg::Info，读取 sum/mn/mx、mn2/mx2、nmn/nmx 与 len。")
 
-- `Info`：`sum`、长度 `len`，严格第一 / 第二小值 `mn,mn2`，严格第一 / 第二大值 `mx,mx2`，最小 / 最大值出现次数 `nmn,nmx`。`operator+` 合并左右信息，`Info()` 是空区间单位元。
-- `Info::apply(v,op)`：`op=0/1/2` 对应加、取小、取大。能整段处理返回 true；不能时返回 false，且不能提前改动任何字段。
-- `Seg::modify`：先检查操作无效果的退出条件，再尝试整段处理；失败就 `push`、递归、`pull`。`Seg::apply` 同步维护加标记，`push` 先下传加法，再用父节点最大 / 最小值限制儿子。
-- 扩展维护量时，修改节点字段、叶子构造、合并和三种操作的更新公式；若增加新的操作，必须同时证明“何时不变 / 何时可整段更新 / 如何下传”，重新分析均摊复杂度，不能照搬普通 InfoTag 任意替换标记。
-- 只需要 `chmin` 时可裁掉最小值与 `chmax` 分支，但应重新对拍；本版不含历史最值、区间取模等额外变体。
+公共环境：#link(<shared-data-structure-base>)[章首 C++17 头文件与类型别名]。各模板独立使用，不依赖其他算法。
 
-=== 注意事项
+=== 限制与边界
 
-`chmin(v)` 只有 `mx2 < v < mx` 才能只修改最大值组；`v==mx2` 必须递归，否则合并后的极值计数会错。`chmax` 对称。改最大值时还需同步可能相等的 `mn/mn2`，改最小值时同步 `mx/mx2`。
+#text("非空区间须合法，空操作无效，空查询返回 len=0 单位元，空极值不是有效答案。INF=2^60 仅作不存在的次极值；初值、参数及所有有限极值（含先加后截断的延迟中间状态）严格在 (-INF,INF)。更新和用 i128 乘加，最终节点和、查询合并及累计加标记须在 ll 内。查询下传，非 const；4*n+4 及节点号在 int 内。")
 
-`INF=2^60` 只作不存在的次值哨兵。初值、修改参数以及所有实际或延迟状态中的有限极值（包括 push 时先加后截断的中间状态）必须严格处于 `(-INF,INF)`；哨兵不能参与加法。所有节点和、查询和、累计加标记须在 `ll` 内。更新和用 GCC `__int128` 避免乘加的中间溢出，最终结果仍需装进 `ll`。查询可能下传状态，不是 const。
+=== 现场记忆
+
+#text("Info::apply(v,op) 的 op=0/1/2 对应加/取小/取大，失败不改字段。有效整段 chmin 要求 mx2<v<mx，chmax 对称，等于次值须递归；更新两端极值要交叉同步。先判无效，再试整段；失败才 push/递归/pull。下传顺序：加 → 取小 → 取大。新增操作须重新证明整段条件、传播和摊还界。")
 
 === 最小调用示例
 
@@ -920,36 +897,35 @@ Seg seg(vector<ll>{0, 1, 7, 3, 9});
 seg.chmin(1, 4, 5);
 seg.chmax(1, 3, 2);
 seg.add(2, 4, 1);
-Info ans = seg.query(1, 4);
+auto ans = seg.query(1, 4);
 assert(ans.sum == 18 && ans.mn == 2 && ans.mx == 6);
 ```
-
-=== 现场记忆
-
-先判无效，再判能否整段，失败才递归。严格次值不能写成非严格；上下极值互相同步；下传顺序是“加 → 取小 → 取大”。复杂度是均摊，不是每次严格对数。
-
-原理参考：#link("https://codeforces.com/blog/entry/57319")[jiry_2 的 Segment Tree Beats 原文]。
 
 === 模板引用
 
 #source_code(("data_structure/segment_tree_beats.hpp",))
 
+
+
 == zkw 线段树：单点修改 <algo-data-structure-zkw-segment-tree-point>
 
-*用途：* 迭代线段树，默认单点赋值、区间和。只用 `Seg`、数值数组 `tr` 和短函数 `merge`，无 Info/Tag 层。
+*用途：* #text("迭代线段树，默认单点赋值、区间和，无 Info/Tag 层。")
 
-=== 接口、复杂度与下标
+*复杂度：* #text("建树时间和空间 O(n)，修改、查询 O(log n)。")
 
-- `Seg seg(a)` / `build(a)`：输入 1-index 数组，向上补齐二次幂 `m`，第 `i` 项在 `m+i-1`，填充叶子为单位元 `E`；重建清空旧数据。
-- `modify(p,v)`：单点赋值；加法可先在外部维护当前值，再赋新值，或把叶子赋值改成 `+=`。
-- `query(l,r)`：闭区间查询；`l>r` 返回 `E`。非空区间要求 `1<=l<=r<=n`。
-- 建树 `O(n)`，修改 / 查询 `O(log n)`，空间 `O(n)`；无递归、无懒标记。空数组仅支持空查询。
+=== 接口与下标
 
-=== 分类与赛场修改位置
+#text("1 号模板 Seg(a)，build(a) 重建；modify(p,v) 单点赋值，query(l,r) const 返回闭区间和。成员 merge(a,b) 默认求和，E=0 为双侧单位元。")
 
-- 求和：`merge(a,b)=a+b`、`E=0`；最大值：`merge=max`、`E=LLONG_MIN`；最小值：`merge=min`、`E=LLONG_MAX`；GCD：`merge=gcd`、`E=0`（注意符号与范围）。
-- 合并要满足结合律，`E` 是双侧单位元；修改 `merge` 时必须同步改 `E`。查询分别累积左右答案，因此不假设交换律。
-- 多字段复杂信息优先使用已有 @algo-data-structure-segment-tree-point；此版保持数值数组，便于竞赛现场裁改。所有合并中间值和答案须能放进 `ll`。
+公共环境：#link(<shared-data-structure-base>)[章首 C++17 头文件与类型别名]。各模板独立使用，不依赖其他算法。
+
+=== 限制与边界
+
+#text("输入 vector<ll> a[1..n]，非空区间和修改位置须合法；空数组仅支持空查询，l>r 返回 E。所有合并中间值及答案在 ll 内，补齐后的 2*m 及索引在 int 内。")
+
+=== 现场记忆
+
+#text("m 补为不小于 n 的二次幂，叶子 m+i-1，空位填 E。赋值后向上合并；查询转成左闭右开区间，左答案向右接，右答案向左接，不假设交换律。换运算时同时改 merge 与 E，并保证结合律。")
 
 === 最小调用示例
 
@@ -960,37 +936,31 @@ assert(seg.query(2, 4) == 16);
 assert(seg.query(4, 3) == 0);
 ```
 
-=== 现场记忆
-
-叶子赋值后一路向上合并。外部闭区间，内部转 `[l,r)`；左答案往右接，右答案往左接。填充位置必须使用单位元。
-
 === 模板引用
 
 #source_code(("data_structure/zkw_segment_tree_point.hpp",))
 
+
+
 == zkw 线段树：区间加与区间和 <algo-data-structure-zkw-segment-tree-lazy>
 
-*用途：* 专用高性能迭代版。直接维护 `sum / tag` 两个数值数组，永久加标记，不递归、不下传，不使用 Info/Tag 抽象。
+*用途：* #text("永久加标记的 zkw 线段树，区间加、区间和，无递归与标记下传。")
 
-=== 接口、复杂度与下标
+*复杂度：* #text("建树时间和空间 O(n)，修改、查询 O(log n)。")
 
-- `Seg seg(a)` / `build(a)`：1-index 数组；`m` 为不小于 `n+2` 的最小二次幂，实际叶子为 `m+i`，两边保留哨兵。多测重建清空和与标记。
-- `add(l,r,v)`：闭区间加；`query(l,r)`：闭区间和，const 查询，不改变树。空区间修改无效、查询为零；非空区间必须合法。
-- 建树 `O(n)`，每次修改 / 查询 `O(log n)`，空间 `O(n)`，无递归栈。
+=== 接口与下标
 
-=== 分类与赛场修改位置
+#text("1 号模板 Seg(a)，build(a) 重建清空 sum/tag；add(l,r,v) 闭区间加，query(l,r) const 求闭区间和，不改变状态。")
 
-- `sum[p]` 包含节点自身和所有后代的修改，不包含祖先尚未计入的永久标记；`tag[p]` 是直接加在整个节点上的量。
-- 外部 `[l,r]` 转成叶子两旁的开区间 `(l+m-1,r+m+1)`，上行时选完整兄弟块。`k` 是当前层块长，`nl/nr` 是左右边界子树中已经覆盖的真实长度。
-- 修改时完整兄弟同时改 `sum/tag`，边界及公共祖先按覆盖长度补和；查询时拿完整块的和，并把边界与公共祖先的标记乘覆盖长度补齐到根。
-- 需要单点加、单点查时令 `l=r` 即可。若只改数值类型，同时修改数组、参数、返回值与中间乘积。
-- 此实现依赖加法可叠加和区间和的线性关系。不能只把加号换成 max/min，也不能直接加入覆盖、乘法或 Beats 操作；这些场景选择 @algo-data-structure-segment-tree-lazy 或 @algo-data-structure-segment-tree-beats。
+公共环境：#link(<shared-data-structure-base>)[章首 C++17 头文件与类型别名]。各模板独立使用，不依赖其他算法。
 
-=== 注意事项
+=== 限制与边界
 
-永久标记不能再额外 push；也不能用普通 `sum[p]=sum[lc]+sum[rc]` 回拉，否则丢掉节点自身标记。查询爬到相邻边界后仍须补公共祖先标记，不能提前返回。数组必须给两侧哨兵留位置；这里与单点 zkw 的叶子偏移不同。
+#text("输入 vector<ll> a[1..n]，非空区间须合法；空区间更新无效、查询为 0，空树仅作空操作。累计标记、标记乘覆盖长度、节点和与查询每一步均须在 ll 内；n+2、补齐 m、2*m 及下标在 int 内。仅适用加法与和的线性关系，不能直接替换为覆盖、乘法、最值或 Beats。")
 
-累计标记、`tag*覆盖长度`、节点和及查询累加的每一步均须在 `ll` 范围内。两版的树下标用 int，规模须保证补齐二次幂及 `2*m` 不溢出且内存足够。是否比递归版更快取决于数据与编译器，不给出未经基准测试的性能倍数。
+=== 现场记忆
+
+#text("m 为不小于 n+2 的二次幂，叶子 m+i，两侧留哨兵。用开边界 (m+l-1,m+r+1) 上行，k 为块长，nl/nr 为两边已覆盖长度。sum 包含本节点及后代更新，不含祖先标记；完整块改 sum/tag，边界和公共祖先按覆盖长度补和。查询同样补祖先 tag，边界相邻后仍须上行到根。永久标记不 push，不用普通 pull 覆盖节点和。")
 
 === 最小调用示例
 
@@ -1002,13 +972,11 @@ assert(seg.query(1, 5) == 24);
 assert(seg.query(2, 4) == 12);
 ```
 
-=== 现场记忆
-
-两旁开区间夹答案，左右覆盖长度逐层累加。完整块更新和与标记；查询补齐祖先贡献。永久标记不下传，不做普通 pull。
-
 === 模板引用
 
 #source_code(("data_structure/zkw_segment_tree_lazy.hpp",))
+
+
 
 == #text("李超线段树：整数最大值") <algo-data-structure-li-chao-integer>
 
@@ -1114,39 +1082,31 @@ assert(t.query(2) == 5);
 
 #text("原稿来源：4.18 栈维护凸包最值")
 
-#strong[#text("下标")]#text("：标量接口无数组下标；辅助容器按 C++ 原生 0-indexed，特定值域、版本及 k 的约定见下方接口。")
+*用途：* #text("按非降斜率加入直线 y=kx+b，维护最大值；支持任意横坐标二分及单调查询。")
 
-
-#strong[#text("用途")]#text("：斜率按非降序加入直线，维护 ")#raw("y = kx + b")#text(" 的最大值；任意查询点可二分，查询点非降时可用单调指针。")
-#strong[#text("复杂度")]#text("：加线均摊 ")#raw("O(1)")#text("；")#raw("query(x)")#text(" 为 ")#raw("O(log n)")#text("；")#raw("query_mono(x)")#text(" 在 ")#raw("x")#text(" 非降时均摊 ")#raw("O(1)")
-#strong[#text("限制")]#text("：加入直线的斜率 ")#raw("k")#text(" 必须非降；")#raw("query_mono()")#text(" 的查询横坐标必须非降；最终答案需落在 ")#raw("long long")#text(" 范围内。")
-
-
+*复杂度：* #text("加线摊还 O(1)，query 为 O(log n)，横坐标非降的 query_mono 摊还 O(1)；空间 O(加线次数)。")
 
 === #text("接口速查")
 
 #figure(align(center)[#table(columns:2,inset:6pt,
 table.header([#text("接口")],[#text("含义")]),
-[#raw("clear()")],[#text("清空凸包和单调指针")],
-[#raw("add_line(k, b)")],[#text("按非降斜率加入直线")],
-[#raw("query(x)")],[#text("任意 ")#raw("x")#text(" 二分查询最大值")],
-[#raw("query_mono(x)")],[#raw("x")#text(" 非降时单调指针查询")],
+[#raw("clear()")],[#text("清空凸包并重置单调指针")],
+[#raw("add_line(k,b)")],[#text("按非降斜率加入 y=kx+b，同斜率保留更大截距")],
+[#raw("query(x) const")],[#text("任意横坐标二分查询最大值，不移动单调指针")],
+[#raw("query_mono(x)")],[#text("横坐标非降时用单调指针查询最大值")],
 )])
 
+#text("1 号模板 LineHull，add_line(k,b) 加线，query(x) const 任意横坐标查询，query_mono(x) 单调指针查询，clear() 清空并重置指针。")
 
+公共环境：#link(<shared-data-structure-base>)[章首 C++17 头文件与类型别名]。各模板独立使用，不依赖其他算法。
 
-=== #text("现场记忆")
+=== 限制与边界
 
-#raw("最大值 + 斜率递增。\n\n同斜率只保留 b 更大的线。\n\n三条线 a,b,c：\n若交点 x(a,b) >= x(b,c)，则 b 永远无用，弹掉。\n交叉乘必须用 __int128。\n\n任意 x：比较相邻函数值二分峰值。\nx 非降：while next(x) >= cur(x)，指针右移。",block:true)
+#text("斜率非降；query_mono 的横坐标在每轮 clear 之间非降，普通 query 不移动指针，可混用并与加线交替。最终答案在 ll 内，交点比较的差和乘积在 i128 内，不支持任意 ll 极值组合的无限精度比较。空凸包返回 LLONG_MIN，h 从 1 开始，规模与下标在 int 内。")
 
+=== 现场记忆
 
-=== 组织方式与维护约定
-
-#text("struct：保持相关状态与多次查询接口。")
-
-=== 接口、下标与适用边界补充
-
-#text("add_line 的 k 按非降序，query_mono 的 x 按非降序；query 支持任意 x。容器 hull 为 0-indexed，查询是标量坐标。空凸包返回 LLONG_MIN；clear 重置指针。中间交叉乘也须在 i128 内，不能据此支持无限精度的任意 ll 极值组合。")
+#text("同斜率只留更大截距。三线相邻交点若非严格递增，中间线无用；先转 i128 再相减和交叉乘。二分比较相邻函数值；单调查询向右走。插入后将指针截到有效尾部，处理弹栈和同斜率替换。")
 
 === 最小调用示例
 
@@ -1155,11 +1115,15 @@ LineHull h;
 h.add_line(-1, 2);
 h.add_line(1, 0);
 assert(h.query(3) == 3);
+assert(h.query_mono(3) == 3);
+h.clear();
+assert(h.query(0) == LLONG_MIN);
 ```
 
 === 模板引用
 
 #source_code(("data_structure/line_hull.hpp",))
+
 
 
 == #text("动态开点线段树：区间赋值 + 剩余数量") <algo-data-structure-dynamic-segment-tree>
@@ -1674,42 +1638,42 @@ assert(p.range_max_xor(1, 3, 2) == 6 && p.range_min_xor(1, 3, 2) == 3);
 
 #text("原稿来源：4.24 前缀线性基：区间异或最大值")
 
-#strong[#text("下标")]#text("：标量接口无数组下标；辅助容器按 C++ 原生 0-indexed，特定值域、版本及 k 的约定见下方接口。")
+*用途：* #text("维护每个前缀的带位置线性基，查询区间任意子集的最大异或，允许空子集。")
 
+*复杂度：* #text("B=31，插入、查询和复制一个基 O(B)；全部前缀时间、空间 O(nB)。")
 
-#strong[#text("用途")]#text("：维护数组每个前缀的线性基，查询区间 ")#raw("[l,r]")#text(" 子集异或最大值。")
-#strong[#text("复杂度")]#text("：插入 / 查询 ")#raw("O(B)")#text("，建立全部前缀 ")#raw("O(nB)")#text("，空间 ")#raw("O(nB)")
-#strong[#text("限制")]#text("：默认维护非负 ")#raw("int")#text("，最高位为 ")#raw("LOG=30")#text("。")
+=== 接口与下标
 
+#text("1 号模板 LinearBasis 自动清零；insert(x,id) 插入数与原位置，query(l) const 只使用位置 >=l 的向量。pre[i] 复制 pre[i-1] 后插入 a[i]，区间 [l,r] 用 pre[r].query(l)。")
 
+公共环境：#link(<shared-data-structure-base>)[章首 C++17 头文件与类型别名]。各模板独立使用，不依赖其他算法。
 
+=== 限制与边界
 
+#text("完整非负 int 范围，覆盖位 0..30；a[1..n]，id 为正位置，非空区间合法。b/pos 有效槽位 1..31，槽位 i 对应二进制位 i-1。pre[0] 自动为空，零向量不改变基，空集返回 0；多测重新建立 pre。")
 
-=== #text("现场记忆")
+=== 现场记忆
 
-#raw("pre[i] = pre[i-1]，再插入 (a[i], i)。\n\n每个最高位优先保留 pos 更大的基向量：\n若新向量 id 更大，先 swap，再继续消元。\n\n查询 [l,r] 只看 pre[r]：\n仅允许 pos[i] >= l 的基向量参与贪心。",block:true)
-
-
-=== 组织方式与维护约定
-
-#text("struct：保持相关状态与多次查询接口。")
-
-=== 接口、下标与适用边界补充
-
-#text("a[1..n]，pre[0] 为空基。insert(x,id) 要求非负 int，维护位 30..0；query(l) 在 pre[r] 上求区间 [l,r] 最大子集异或。多测重新建立 pre 数组。")
+#text("每个最高位优先保留 pos 更大的向量。交换后旧向量、旧位置继续消元；不能只替换位置而丢弃旧向量。查询从高位到低位，只用 pos>=l 的基向量贪心增大答案。")
 
 === 最小调用示例
 
 ```cpp
-LinearBasis b;
-b.insert(3, 1);
-b.insert(5, 2);
-assert(b.query(1) == 6 && b.query(2) == 5);
+vector<int> a{0, 3, 5};
+int n = (int)a.size() - 1;
+vector<LinearBasis> pre(n + 1);
+for (int i = 1; i <= n; i++) {
+    pre[i] = pre[i - 1];
+    pre[i].insert(a[i], i);
+}
+assert(pre[2].query(1) == 6);
+assert(pre[2].query(2) == 5);
 ```
 
 === 模板引用
 
 #source_code(("data_structure/prefix_linear_basis.hpp",))
+
 
 
 == #text("FHQ Treap：按值平衡树") <algo-data-structure-fhq-set>

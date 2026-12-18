@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+from finalized_snippets import SNIPPETS, preamble
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -48,17 +49,23 @@ def check(topic):
 
         def compile_header(header):
             errors = []
+            contract = SNIPPETS.get(header.relative_to(ROOT / "code").as_posix())
+            common = "#include <cassert>\n" + (preamble() if contract else "")
+            copies = 1 if contract else 2
             for mode, prefix in [("standalone", ""), ("personal_base", base)]:
                 source = work / (header.stem + "_" + mode + ".cpp")
-                source.write_text(prefix + (f'\n#include "code/{topic}/{header.name}"\n'
-                                  * 2) + "int main() {}\n", encoding="utf8")
+                source.write_text(prefix + "\n" + common + (f'\n#include "code/{topic}/{header.name}"\n'
+                                  * copies) + "int main() {}\n", encoding="utf8")
                 try:
                     execute([compiler, *flags, "-fsyntax-only", str(source)])
                 except RuntimeError as error:
                     errors.append(f"{header.name} [{mode}]\n{error}")
             first = work / (header.stem + "_standalone.cpp")
+            if contract and contract["kind"] == "global":
+                # Global-vector snippets are intentionally copied into one TU.
+                return errors
             second = work / (header.stem + "_second.cpp")
-            second.write_text(f'#include "code/{topic}/{header.name}"\n', encoding="utf8")
+            second.write_text(common + f'#include "code/{topic}/{header.name}"\n', encoding="utf8")
             try:
                 execute([compiler, *flags, str(first), str(second), "-o",
                          str(work / (header.stem + ".exe"))])

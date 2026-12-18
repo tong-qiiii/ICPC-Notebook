@@ -3,6 +3,7 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 import re
+from finalized_snippets import SNIPPETS, CONTRACT, preamble, verify
 
 ROOT = Path(__file__).resolve().parents[1]
 CODE = ROOT / "code"
@@ -52,7 +53,7 @@ def dependency_order(file):
 
 
 def expand(paths):
-    chunks = []
+    chunks = [preamble()] if any(file in SNIPPETS for file in paths) else []
     for file in paths:
         text = (CODE / file).read_text(encoding="utf8")
         # Match styles/source.typ; the PDF never requires repository includes.
@@ -120,6 +121,7 @@ def examples(selected=None):
 
 
 def audit():
+    verify()
     shown, anchors, uses, source_labels = {}, {}, [], set()
     position = 0
     for path in chapters():
@@ -148,6 +150,8 @@ def audit():
     assert Counter(name for name, _, _ in copied) == Counter(expected), "Algorithm/example coverage"
     targets = source_anchors()
     for call, order, note in uses:
+        if call.file in SNIPPETS:
+            assert f'<{CONTRACT["label"]}>' in note, ("Missing common prelude link", call.file)
         if call.shared:
             assert call.shared in source_labels, f"Missing skeleton label: {call.shared}"
             assert anchors[call.file] == call.shared, f"Skeleton link points elsewhere: {call.file}"
