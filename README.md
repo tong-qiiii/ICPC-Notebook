@@ -221,6 +221,20 @@ python test/run_all.py
 
 数据结构章补充了 Beats（区间取小 / 取大 / 加法与和、最值查询）、zkw 单点修改版和 zkw 区间加 / 和版。Beats 按节点信息与树框架分层；zkw 使用数值数组，区间版采用永久标记，无 Info/Tag 层。测试覆盖混合操作暴力对拍、极值及次值、非二次幂长度、祖先标记和多测重建。各版同名 `Seg` 独立选用，接口和赛场修改位置见章节说明。
 
+### 数据结构定稿片段
+
+优化清单第 85–97 项已按确认版本回填，算法文件的 SHA-256 记录在 `test/finalized_snippets.json`。这 13 份文件只包含算法本身，复制一次到题目翻译单元；头文件和 `ll/ull/i128` 类型别名在数据结构章首统一展示，维护文件为 `code/basic/contest_prelude.inc`。其中单调队列、单调栈和笛卡尔树沿用全局 `vector`，其余采用独立 `struct`。全局版本直接设置全局输入，查询结果下标和嵌套 `Seg::Info/Tag` 的用法见对应章节。
+
+验证使用 Python 3.10+ 与 C++17。除本章完整检查外，可单独运行这 13 项的定稿与原测试适配；ASan/UBSan 检查可选择支持标准头文件的 Clang 或 GCC：
+
+```sh
+python test/data_structure/check_confirmed.py
+CXX=clang++ python test/data_structure/check_confirmed.py --sanitize
+python test/check_examples.py data_structure
+```
+
+检查器为片段提供公共环境，按单翻译单元、单次复制的约定验证，既有带保护的库头文件继续检查重复包含和多翻译单元链接。扩展性测试从定稿代码临时替换信息合并或标记应用，核对非交换合并、非零单位元与“先旧后新”的标记复合，不另存算法副本。
+
 需 GCC（支持 `bits/stdc++.h` 与 `__int128`）、Python 3，以及高精度模板使用的 Boost.Multiprecision 头文件。Boost 不在默认搜索路径时，Linux / macOS 可设置 `CPLUS_INCLUDE_PATH=/path/to/boost`，PowerShell 可设置 `$env:CPLUS_INCLUDE_PATH = 'D:/path/to/boost'`，该目录下应存在 `boost/multiprecision/cpp_int.hpp`。不必链接 Boost 二进制库。可通过 `CXX` 指定 GCC；测试产物放入临时目录，Python 缓存由 Git 忽略。
 
 公共骨架集中在所属章首，算法代码只展示自身部分，并链接到需要先复制的骨架或基础算法；数学与概率等跨章依赖也复用同一处代码。所有说明、示例和原算法标题保留。组合多个模板时，共用实现只复制一次；同名 `Info`、`Tag`、`Seg`、`Node` 等独立版本按题选择，不要求它们能在同一作用域同时包含。莫队、数位 DP 等回调骨架仍需实现题意维护；WQS、分治 / Knuth 优化的数学条件以及浮点几何误差应按实际题目复核，测试通过不替代这些前提。

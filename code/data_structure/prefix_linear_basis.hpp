@@ -1,55 +1,34 @@
-#pragma once
-#include <bits/stdc++.h>
-using namespace std;
-#ifndef ll
-#define ll long long
-#endif
+struct LinearBasis {
+    static constexpr int B = 31;
+    vector<int> b, pos;
 
-struct LinearBasis
-{
-    static constexpr int LOG = 30;
+    LinearBasis() : b(B + 1), pos(B + 1) {}
 
-    array<int, LOG + 1> p{};
-    array<int, LOG + 1> pos{};
-
-    void insert(int x, int id)
-    {
-        for (int i = LOG; i >= 0; --i)
-        {
-            if (!(x >> i & 1))
-            {
+    void insert(int x, int id) {
+        for (int i = B; i >= 1; i--) {
+            if ((x >> (i - 1) & 1) == 0) {
                 continue;
             }
-
-            if (!p[i])
-            {
-                p[i] = x;
+            if (b[i] == 0) {
+                b[i] = x;
                 pos[i] = id;
                 return;
             }
-
-            if (id > pos[i])
-            {
-                swap(x, p[i]);
-                swap(id, pos[i]);
+            if (pos[i] < id) {
+                swap(b[i], x);
+                swap(pos[i], id);
             }
-
-            x ^= p[i];
+            x ^= b[i];
         }
     }
 
-    int query(int l) const
-    {
-        int res = 0;
-
-        for (int i = LOG; i >= 0; --i)
-        {
-            if (pos[i] >= l)
-            {
-                res = max(res, res ^ p[i]);
+    int query(int l) const {
+        int ans = 0;
+        for (int i = B; i >= 1; i--) {
+            if (pos[i] >= l) {
+                ans = max(ans, ans ^ b[i]);
             }
         }
-
-        return res;
+        return ans;
     }
 };

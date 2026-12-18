@@ -1,57 +1,55 @@
-#pragma once
-#include <bits/stdc++.h>
-using namespace std;
-#ifndef ll
-#define ll long long
-#endif
-
-struct Seg
-{
+struct Seg {
     static constexpr ll E = 0;
-    int n = 0, m = 1;
-    vector<ll> tr = vector<ll>(2, E);
+    int n, m;
+    vector<ll> tr;
 
-    // 换维护量时，同时修改 merge 和单位元 E。
-    static ll merge(ll a, ll b)
-    {
-        return a + b;
-    }
-
-    Seg() = default;
-    Seg(const vector<ll> &a)
-    {
+    Seg(const vector<ll> &a = {}) : n(0), m(1), tr() {
         build(a);
     }
 
-    void build(const vector<ll> &a)
-    {
+    ll merge(ll a, ll b) const {
+        return a + b;
+    }
+
+    void build(const vector<ll> &a) {
         n = max(0, (int)a.size() - 1);
         m = 1;
-        while (m < n) m <<= 1;
-        tr.assign(m << 1, E);
-        for (int i = 1; i <= n; i++) tr[m + i - 1] = a[i];
-        for (int p = m - 1; p; p--) tr[p] = merge(tr[p << 1], tr[p << 1 | 1]);
+        while (m < n) {
+            m <<= 1;
+        }
+        tr.assign(2 * m, E);
+        for (int i = 1; i <= n; i++) {
+            tr[m + i - 1] = a[i];
+        }
+        for (int p = m - 1; p >= 1; p--) {
+            tr[p] = merge(tr[p * 2], tr[p * 2 + 1]);
+        }
     }
 
-    void modify(int p, ll v)
-    {
-        assert(1 <= p && p <= n);
+    void modify(int p, ll v) {
         p += m - 1;
         tr[p] = v;
-        while (p >>= 1) tr[p] = merge(tr[p << 1], tr[p << 1 | 1]);
+        while (p > 1) {
+            p >>= 1;
+            tr[p] = merge(tr[p * 2], tr[p * 2 + 1]);
+        }
     }
 
-    ll query(int l, int r) const
-    {
-        if (l > r) return E;
-        assert(1 <= l && r <= n);
-        ll a = E, b = E;
-        // 内部 [l,r)，保留左右合并顺序。
-        for (l += m - 1, r += m; l < r; l >>= 1, r >>= 1)
-        {
-            if (l & 1) a = merge(a, tr[l++]);
-            if (r & 1) b = merge(tr[--r], b);
+    ll query(int l, int r) const {
+        if (l > r) {
+            return E;
         }
-        return merge(a, b);
+        l += m - 1;
+        r += m;
+        ll x = E, y = E;
+        for (; l < r; l >>= 1, r >>= 1) {
+            if (l & 1) {
+                x = merge(x, tr[l++]);
+            }
+            if (r & 1) {
+                y = merge(tr[--r], y);
+            }
+        }
+        return merge(x, y);
     }
 };

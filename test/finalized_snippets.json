@@ -1,0 +1,137 @@
+{
+  "preamble": "code/basic/contest_prelude.inc",
+  "label": "shared-data-structure-base",
+  "section": "sections/04_data_structure.typ",
+  "entries": [
+    {
+      "number": 85,
+      "file": "data_structure/sliding_window.hpp",
+      "kind": "global",
+      "sha256": "ff9cbcf922c0a948640f65f43e6970aaeaef881ffbed733d0a8f38777ad35d76",
+      "tests": [
+        "data_structure/sliding_window_test.cpp",
+        "data_structure/sliding_window_notebook_test.cpp"
+      ]
+    },
+    {
+      "number": 86,
+      "file": "data_structure/monotonic_stack.hpp",
+      "kind": "global",
+      "sha256": "6facd910058d034b708949528bd375936a7eb253e6f62fb1e73e7d5ae3268b5a",
+      "tests": [
+        "data_structure/monotonic_stack_test.cpp",
+        "data_structure/monotonic_stack_notebook_test.cpp"
+      ]
+    },
+    {
+      "number": 87,
+      "file": "data_structure/cartesian_tree.hpp",
+      "kind": "global",
+      "sha256": "171cc67b35fcdfe1ca4e12799cc5631af6d246929f482122e56c3f9a7f8175d6",
+      "tests": [
+        "data_structure/cartesian_tree_test.cpp",
+        "data_structure/cartesian_tree_notebook_test.cpp"
+      ]
+    },
+    {
+      "number": 88,
+      "file": "data_structure/sparse_table.hpp",
+      "kind": "struct",
+      "sha256": "ada3619ac709009e5287931fda1c4fba304f1a074afb16bdd37f310a07de877f",
+      "tests": [
+        "data_structure/sparse_table_test.cpp",
+        "data_structure/sparse_table_notebook_test.cpp"
+      ]
+    },
+    {
+      "number": 89,
+      "file": "data_structure/fenwick_kth.hpp",
+      "kind": "struct",
+      "sha256": "4938e5ae88b1f8ebb817232f4ffab376e56abd7763783ccc523c686d0017b779",
+      "tests": [
+        "data_structure/fenwick_kth_test.cpp",
+        "data_structure/fenwick_kth_notebook_test.cpp"
+      ]
+    },
+    {
+      "number": 90,
+      "file": "data_structure/fenwick_range.hpp",
+      "kind": "struct",
+      "sha256": "ae93d822802123b3d5f920d1120ed932cafe00b61dd713d4e08c3469ff2591d3",
+      "tests": [
+        "data_structure/fenwick_range_test.cpp",
+        "data_structure/fenwick_range_notebook_test.cpp"
+      ]
+    },
+    {
+      "number": 91,
+      "file": "data_structure/segment_tree_lazy.hpp",
+      "kind": "struct",
+      "sha256": "7dc3fb00528c4837101f2a227416884e4daea43d601becd3d69a2e1f697d8a6f",
+      "tests": [
+        "data_structure/segment_tree_lazy_test.cpp",
+        "data_structure/segment_tree_lazy_notebook_test.cpp"
+      ]
+    },
+    {
+      "number": 92,
+      "file": "data_structure/segment_tree_point.hpp",
+      "kind": "struct",
+      "sha256": "b3ef8617b74ad99cbe10462af90790b36c036d7c521c8ba2af48b2705ef81ae1",
+      "tests": [
+        "data_structure/segment_tree_point_test.cpp",
+        "data_structure/segment_tree_point_notebook_test.cpp"
+      ]
+    },
+    {
+      "number": 93,
+      "file": "data_structure/segment_tree_beats.hpp",
+      "kind": "struct",
+      "sha256": "e16874629bd750da74db0e3353104daa82dde41be7e9d0e595cbcae5caecf91a",
+      "tests": [
+        "data_structure/segment_tree_beats_test.cpp",
+        "data_structure/segment_tree_beats_notebook_test.cpp"
+      ]
+    },
+    {
+      "number": 94,
+      "file": "data_structure/zkw_segment_tree_point.hpp",
+      "kind": "struct",
+      "sha256": "e11263c942cd9518cbc4278b70c132328a54d29ce83be1542725e5f2c7953a5c",
+      "tests": [
+        "data_structure/zkw_segment_tree_point_test.cpp",
+        "data_structure/zkw_segment_tree_point_notebook_test.cpp"
+      ]
+    },
+    {
+      "number": 95,
+      "file": "data_structure/zkw_segment_tree_lazy.hpp",
+      "kind": "struct",
+      "sha256": "364600f5963101b4296880c67560bd5ab4c65138fa76053fc35caa34c0007643",
+      "tests": [
+        "data_structure/zkw_segment_tree_lazy_test.cpp",
+        "data_structure/zkw_segment_tree_lazy_notebook_test.cpp"
+      ]
+    },
+    {
+      "number": 96,
+      "file": "data_structure/line_hull.hpp",
+      "kind": "struct",
+      "sha256": "5e6b2a04a952b4a9c79535a513ec0fba1278adb9a5603b07a36e01c83ba7498f",
+      "tests": [
+        "data_structure/line_hull_test.cpp",
+        "data_structure/line_hull_notebook_test.cpp"
+      ]
+    },
+    {
+      "number": 97,
+      "file": "data_structure/prefix_linear_basis.hpp",
+      "kind": "struct",
+      "sha256": "e02b28389a25c97bb3edfb76d435e47e1cb89a15323d7d1957b9927f716754af",
+      "tests": [
+        "data_structure/prefix_linear_basis_test.cpp",
+        "data_structure/prefix_linear_basis_notebook_test.cpp"
+      ]
+    }
+  ]
+}

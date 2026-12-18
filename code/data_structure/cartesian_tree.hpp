@@ -1,34 +1,24 @@
-#pragma once
-#include <bits/stdc++.h>
-using namespace std;
-#ifndef ll
-#define ll long long
-#endif
+int n, rt;
+vector<ll> a;
+vector<int> ls, rs, st;
 
-inline int cartesian_tree(const vector<int> &a, vector<int> &ls,
-                          vector<int> &rs)
-{
-    int n = (int)a.size() - 1;
-    vector<int> stk;
+void cartesian_tree() {
+    rt = 0;
     ls.assign(n + 1, 0);
     rs.assign(n + 1, 0);
-
-    for (int i = 1; i <= n; ++i)
-    {
-        int last = 0;
-        while (!stk.empty() && a[stk.back()] > a[i])
-        {
-            last = stk.back();
-            stk.pop_back();
+    st.assign(n + 1, 0);
+    int t = 0;
+    for (int i = 1; i <= n; i++) {
+        while (t > 0 && a[st[t]] > a[i]) {
+            ls[i] = st[t];
+            t--;
         }
-
-        ls[i] = last;
-        if (!stk.empty())
-        {
-            rs[stk.back()] = i;
+        if (t > 0) {
+            rs[st[t]] = i;
         }
-        stk.push_back(i);
+        st[++t] = i;
     }
-
-    return stk.empty() ? 0 : stk[0];
+    if (t > 0) {
+        rt = st[1];
+    }
 }

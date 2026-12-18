@@ -1,57 +1,39 @@
-#pragma once
-#include <bits/stdc++.h>
-using namespace std;
-#ifndef ll
-#define ll long long
-#endif
-
-struct BITRange
-{
+struct BITRange {
     int n;
-    vector<ll> t, s;
+    vector<ll> t1, t2;
 
-    BITRange(int n = 0)
-    {
-        init(n);
+    BITRange(int n = 0) : n(n), t1(n + 1), t2(n + 1) {}
+
+    void init(int m) {
+        n = m;
+        t1.assign(n + 1, 0);
+        t2.assign(n + 1, 0);
     }
 
-    void init(int n_)
-    {
-        n = n_;
-        t.assign(n + 1, 0);
-        s.assign(n + 1, 0);
-    }
-
-    void add(int l, int r, ll v)
-    {
-        assert(l >= 1 && l <= r && r <= n);
-        auto change = [&](int p, ll x)
-        {
-            for (int i = p; i <= n; i += i & -i)
-            {
-                t[i] += x;
-                s[i] += x * (p - 1);
-            }
-        };
-        change(l, v);
-        change(r + 1, -v);
-    }
-
-    ll sum(int p) const
-    {
-        assert(p >= 0 && p <= n);
-        ll a = 0, b = 0;
-        for (int i = p; i; i -= i & -i)
-        {
-            a += t[i];
-            b += s[i];
+    void upd(int x, ll v) {
+        for (ll i = x; i <= n; i += i & -i) {
+            t1[i] += v;
+            t2[i] += v * (x - 1);
         }
-        return a * p - b;
     }
 
-    ll query(int l, int r) const
-    {
-        assert(l >= 1 && l <= r && r <= n);
+    void add(int l, int r, ll v) {
+        upd(l, v);
+        if (r < n) {
+            upd(r + 1, -v);
+        }
+    }
+
+    ll sum(int x) const {
+        ll s1 = 0, s2 = 0;
+        for (int i = x; i > 0; i -= i & -i) {
+            s1 += t1[i];
+            s2 += t2[i];
+        }
+        return s1 * x - s2;
+    }
+
+    ll query(int l, int r) const {
         return sum(r) - sum(l - 1);
     }
 };

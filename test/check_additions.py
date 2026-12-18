@@ -9,6 +9,7 @@ import sys
 import tempfile
 from check_headers import ROOT, execute
 from notebook_sources import audit, examples
+from finalized_snippets import SNIPPETS, preamble, is_standalone_test
 
 
 def main():
@@ -45,16 +46,21 @@ def main():
     with tempfile.TemporaryDirectory(prefix='icpc_additions_') as temporary:
         work = Path(temporary)
         personal = work / 'personal.hpp'
-        personal.write_text(base, encoding='utf8')
+        personal.write_text(base + '\n#include <cassert>\n', encoding='utf8')
 
         def header_check(h):
             stem = Path(h).stem
+            contract = SNIPPETS.get(h.removeprefix('code/'))
+            common = '#include <cassert>\n' + (preamble() if contract else '')
+            includes = f'\n#include "{h}"\n'
+            if not contract:
+                includes *= 2
             for mode, prefix in [('plain', ''), ('personal', base)]:
                 p = work / (stem + '_' + mode + '.cpp')
-                p.write_text(prefix + f'\n#include "{h}"\n#include "{h}"\nint main() {{}}\n', encoding='utf8')
+                p.write_text(prefix + '\n' + common + includes + 'int main() {}\n', encoding='utf8')
                 execute([compiler, *flags, '-fsyntax-only', str(p)])
             other = work / (stem + '_other.cpp')
-            other.write_text(f'#include "{h}"\n', encoding='utf8')
+            other.write_text(common + f'#include "{h}"\n', encoding='utf8')
             execute([compiler, *flags, str(work / (stem + '_plain.cpp')), str(other),
                      '-o', str(work / (stem + '_link.exe'))])
 
@@ -64,7 +70,8 @@ def main():
 
         def test_run(f):
             out = work / (Path(f).stem + '.exe')
-            execute([compiler, *flags, '-include', str(personal), str(ROOT / f), '-o', str(out)])
+            include = [] if is_standalone_test(ROOT / f) else ['-include', str(personal)]
+            execute([compiler, *flags, *include, str(ROOT / f), '-o', str(out)])
             return execute([str(out)], timeout=180)
 
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -75,7 +82,7 @@ def main():
         def example_run(item):
             name, source, example = item
             p = work / (Path(name).stem + '_example.cpp')
-            p.write_text(base + '\n' + source + '\nint main()\n{\n' + example + '\n}\n', encoding='utf8')
+            p.write_text(base + '\n#include <cassert>\n' + source + '\nint main()\n{\n' + example + '\n}\n', encoding='utf8')
             out = p.with_suffix('.exe')
             execute([compiler, *flags, str(p), '-o', str(out)])
             execute([str(out)])
